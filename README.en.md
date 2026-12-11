@@ -3,7 +3,9 @@
   <a href="README.en.md"><img alt="English (this page)" src="https://img.shields.io/badge/English-This%20page-1f6feb?style=for-the-badge"></a>
 </p>
 
-# PiP-Disabler-zzap--Bootleg- (SPT 4.1 port)
+# PiP-Disabler-zzap--Bootleg- (SPT 5.0 port)
+
+**Currently for SPT 5.0**
 
 ---
 
@@ -24,7 +26,7 @@
 
 ## Changelog
 
-The full changelog (81 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (82 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). Per-release summaries: [Releases](../../releases).
 
 ## What this mod does
 
@@ -43,11 +45,18 @@ The following scopes are automatically excluded (they use the game's original re
 
 Scopes whose zoom data is not initialized wait until it is ready. This prevents repeated `ScopeZoomHandler.method_2` errors during weapon transitions while preserving native zoom calculations for initialized scopes. The validity guard remains active when PiP replacement is disabled in F12.
 
+Changed in 4.0.0:
+
+- **Ported to SPT 5.0**: features, F12 settings, and per-scope values (`user-data`) are the same as 3.8.1.
+- **Two features are missing in this version**: the new game folds the two calculations below into other functions, so the mod cannot hook them. The rest of the magnification-based sway reduction still works.
+  - Head bob reduction while aiming
+  - BetterSpring sway velocity reduction (the acceleration reduction works)
+
 Changed in 3.8.1:
 
 - **Hand hiding actually works now**: with `Pixel Hole Hides Hands` on, the support hand and glove still showed inside the lens when aiming (reported by the original author). The watch glass on the USEC/BEAR arm model kept the whole arm out of the hiding. Now the arm disappears only inside the lens and keeps its normal lighting outside it (checked in raid and in the hideout shooting range). Only the watch glass is not drawn while aiming.
 - **Thin reticle lines no longer break up**: thin strokes such as Vudu's centre cross looked dotted (mostly at 4K with upscaling). The zero-offset reticle position is now snapped to whole screen pixels.
-- **Latest upstream fixes**: the parts of the original mod's SPT 4.1.6 fix that were missing here (muzzle-flash mesh is no longer cut, etc.) are included.
+- **Latest upstream fixes**: the parts of the original mod's latest fixes that were missing here (muzzle-flash mesh is no longer cut, etc.) are included.
 
 Changed in 3.8:
 
@@ -83,7 +92,7 @@ New in 3.6:
 
 ## Installation
 
-1. Place the `PiP-Disabler` folder in `E:\SPT 4.1\BepInEx\plugins\`. It should contain:
+1. Place the `PiP-Disabler` folder in `<SPT folder>\BepInEx\plugins\`. It should contain:
    - `PiP-Disabler.dll`
    - `custom_mesh_surgery_settings.json` (per-scope settings)
    - `pipdisabler_reticle_shaders.bundle`, `pipdisabler_effect_shaders.bundle`
@@ -99,16 +108,16 @@ New in 3.6:
 dotnet build -c Release
 ```
 
-- The default SPT path is `E:\SPT 4.1`. If yours differs, specify it with `dotnet build -c Release -p:SPTPath="D:\내 SPT"`.
-- Release builds create `bin\Release\net472\PiP-Disabler.dll` and `Releases\PiP-Disabler.zip`. They never copy files into the game automatically.
+- Game references come from the SPT NuGet packages, so no game installation is needed to build (.NET SDK 10 required).
+- Release builds create `bin\Release\PiP-Disabler.dll` and `release\PiP-Disabler-4.0.0.zip`. They never copy files into the game automatically.
 - Stop the game/server and back up existing files before manually installing the required output. User scope settings remain in `BepInEx\plugins\PiP-Disabler\user-data\scope-settings.json`.
-- The file version is 3.8.1.0 and the F12 plugin version is 3.8.1.
+- The file version is 4.0.0.0 and the F12 plugin version is 4.0.0.
 
 ## How to report bugs
 
 1. F12 → `PiP-Disabler` → `Debug` → enable `Debug logging`
 2. Reproduce the issue in a raid with the affected scope
-3. Send `E:\SPT 4.1\BepInEx\LogOutput.log` and the **scope name**.
+3. Send `<SPT folder>\BepInEx\LogOutput.log` and the **scope name**.
    - `Bypassing mod for current scope (...)` in the log means the mod intentionally bypassed that scope. The reason is in parentheses.
    - `Thermal/NV auto-bypass match`, `AutoBypassNameContains match`, `Whitelist bypass`, and `Rangefinder bypass` mean the same thing.
    - `[Patcher] Failed to enable ...` and `Scope enter failed` indicate errors; be sure to include them.

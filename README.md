@@ -3,7 +3,9 @@
   <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/English-Read%20in%20English-6e7681?style=for-the-badge"></a>
 </p>
 
-# PiP-Disabler-zzap--Bootleg- (SPT 4.1 포팅)
+# PiP-Disabler-zzap--Bootleg- (SPT 5.0 포팅)
+
+**현재 기준 SPT 5.0**
 
 ---
 
@@ -24,7 +26,7 @@
 
 ## 변경 이력
 
-전체 변경 이력 81개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). 릴리즈별 요약은 [Releases](../../releases).
+전체 변경 이력 82개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). 릴리즈별 요약은 [Releases](../../releases).
 
 ## 이 모드가 하는 일
 
@@ -43,11 +45,18 @@
 
 줌 정보가 아직 준비되지 않은 스코프는 준비될 때까지 업데이트를 기다립니다. 총·칼 교체 중 발생할 수 있는 `ScopeZoomHandler.method_2` 반복 오류를 막으며, 준비된 스코프의 배율 계산은 그대로 사용합니다. 이 보호는 F12에서 PiP 대체 기능을 꺼도 유지됩니다.
 
+4.0.0에서 바뀐 동작입니다.
+
+- **SPT 5.0으로 옮김**: 기능·F12 설정·스코프별 값(`user-data`)은 3.8.1과 같습니다.
+- **이 판에서 빠진 기능 2개**: 새 게임은 아래 두 계산을 다른 함수 안에 합쳐 버려서 모드가 끼어들 수 없습니다. 나머지 배율에 맞춘 흔들림 줄이기는 그대로 동작합니다.
+  - 조준 중 머리 흔들림 줄이기
+  - BetterSpring 흔들림의 속도 줄이기(가속 쪽 줄이기는 동작)
+
 3.8.1에서 바뀐 동작입니다.
 
 - **손 숨기기가 실제로 작동하도록 수정**: `픽셀 구멍 손 숨기기`를 켜도 조준할 때 앞손·장갑이 렌즈 안에 그대로 보였습니다(원작자 제보). USEC/BEAR 팔 모델에 붙은 시계 유리 때문에 팔 전체가 숨김 대상에서 빠지고 있었습니다. 이제 팔은 렌즈 안에서만 사라지고, 렌즈 밖 팔은 원래 밝기 그대로 보입니다(레이드·은신처 사격장에서 확인). 조준하는 동안 시계 유리만 그려지지 않습니다.
 - **레티클 가는 선 끊김 수정**: Vudu 가운데 십자처럼 가는 선이 점선처럼 끊겨 보이던 문제(특히 4K·업스케일)를 고쳤습니다. 영점 보정으로 옮긴 레티클 위치를 화면 픽셀에 맞춥니다.
-- **원작 최신 수정 반영**: 원작의 SPT 4.1.6 수정 가운데 빠져 있던 부분(총구 화염 메시를 자르지 않음 등)을 넣었습니다.
+- **원작 최신 수정 반영**: 원작 최신 수정 가운데 빠져 있던 부분(총구 화염 메시를 자르지 않음 등)을 넣었습니다.
 
 3.8에서 바뀐 동작입니다.
 
@@ -83,7 +92,7 @@
 
 ## 설치
 
-1. `PiP-Disabler` 폴더를 `E:\SPT 4.1\BepInEx\plugins\`에 넣습니다. 들어갈 파일은 다음과 같습니다.
+1. `PiP-Disabler` 폴더를 `<SPT 폴더>\BepInEx\plugins\`에 넣습니다. 들어갈 파일은 다음과 같습니다.
    - `PiP-Disabler.dll`
    - `custom_mesh_surgery_settings.json` (스코프별 설정)
    - `pipdisabler_reticle_shaders.bundle`, `pipdisabler_effect_shaders.bundle`
@@ -99,16 +108,16 @@
 dotnet build -c Release
 ```
 
-- 기본 SPT 경로는 `E:\SPT 4.1`입니다. 다르면 `dotnet build -c Release -p:SPTPath="D:\내 SPT"`로 지정합니다.
-- Release 빌드는 `bin\Release\net472\PiP-Disabler.dll`과 `Releases\PiP-Disabler.zip`을 만듭니다. 게임 폴더에 자동 복사하지 않습니다.
+- 게임 참조는 SPT NuGet 패키지에서 받으므로 게임 설치본이 없어도 빌드됩니다(.NET SDK 10 필요).
+- Release 빌드는 `bin\Release\PiP-Disabler.dll`과 `release\PiP-Disabler-4.0.0.zip`을 만듭니다. 게임 폴더에 자동 복사하지 않습니다.
 - 설치할 때는 게임·서버를 종료하고 기존 파일을 백업한 뒤 필요한 파일만 수동 복사하십시오. 사용자 스코프 설정은 `BepInEx\plugins\PiP-Disabler\user-data\scope-settings.json`에 유지됩니다.
-- 파일 속성 버전은 3.8.1.0, F12 플러그인 버전은 3.8.1입니다.
+- 파일 속성 버전은 4.0.0.0, F12 플러그인 버전은 4.0.0입니다.
 
 ## 버그 제보 방법
 
 1. F12 → `PiP-Disabler` → `Debug` → `Debug logging` 켜기
 2. 문제가 나는 스코프로 레이드에서 재현
-3. `E:\SPT 4.1\BepInEx\LogOutput.log` 파일과 **스코프 이름**을 보내 주세요.
+3. `<SPT 폴더>\BepInEx\LogOutput.log` 파일과 **스코프 이름**을 보내 주세요.
    - 로그에 `Bypassing mod for current scope (...)`가 있으면 모드가 일부러 끈 스코프입니다. 괄호 안에 이유가 나옵니다.
    - `Thermal/NV auto-bypass match`, `AutoBypassNameContains match`, `Whitelist bypass`, `Rangefinder bypass`도 같은 뜻입니다.
    - `[Patcher] Failed to enable ...`, `Scope enter failed`는 오류이니 꼭 같이 보내 주세요.
