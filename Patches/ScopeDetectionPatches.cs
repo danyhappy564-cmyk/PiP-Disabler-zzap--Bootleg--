@@ -329,7 +329,7 @@ namespace PiPDisabler.Patches
                 .FirstOrDefault(m =>
                     m.Name == "SetScopeMode"
                     && m.GetParameters().Length == 1
-                    && m.GetParameters()[0].ParameterType.IsArray);
+                    && m.GetParameters()[0].ParameterType == typeof(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<ScopeState>)); // a game array here
 
             if (method == null)
                 PiPDisablerPlugin.DebugLogInfo("[Patch] SetScopeMode: target method not found");

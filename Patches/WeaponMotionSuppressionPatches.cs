@@ -68,8 +68,8 @@ namespace PiPDisabler.Patches
 
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(Player.FirearmController), "SetScopeMode",
-                new[] { typeof(ScopeState[]) });
+            return AccessTools.Method(typeof(Player.FirearmController), "SetScopeMode", // the array is a game array here
+                new[] { typeof(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<ScopeState>) });
         }
 
         [PatchPrefix]

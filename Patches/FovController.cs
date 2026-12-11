@@ -273,18 +273,20 @@ namespace PiPDisabler
             float[][] zooms = null;
             try
             {
-                // SightComponent has no Template/Sight property. Its runtime template
-                // is exposed by Item.Template (and stored in its _template field).
-                object template = sc.Item?.Template;
-                if (template == null)
-                    template = HarmonyLib.AccessTools.Property(sc.GetType(), "_template")?.GetValue(sc);
-
-                if (template != null)
+                // The sight's template is read as the game's own sight template type; reflection on the wrapper
+                // type finds no Zooms here, and the value is a game array of game arrays, not float[][].
+                var template = Spt50.Il2.As<EFT.InventoryLogic.SightModTemplate>(sc.Item?.Template);
+                var gameZooms = template?.Zooms;
+                if (gameZooms != null)
                 {
-                    var zoomsProp = HarmonyLib.AccessTools.Property(template.GetType(), "Zooms")
-                                 ?? (System.Reflection.MemberInfo)HarmonyLib.AccessTools.Field(template.GetType(), "Zooms");
-                    if (zoomsProp is System.Reflection.PropertyInfo p) zooms = p.GetValue(template) as float[][];
-                    else if (zoomsProp is System.Reflection.FieldInfo f) zooms = f.GetValue(template) as float[][];
+                    zooms = new float[gameZooms.Length][];
+                    for (int z = 0; z < gameZooms.Length; z++)
+                    {
+                        var row = gameZooms[z];
+                        if (row == null) continue;
+                        zooms[z] = new float[row.Length];
+                        for (int k = 0; k < row.Length; k++) zooms[z][k] = row[k];
+                    }
                 }
             }
             catch { }

@@ -353,14 +353,23 @@ namespace PiPDisabler
 
         internal sealed class OpticComponentUpdaterCopyComponentFromOptic_DisablePiP : ModulePatch
         {
+            // CopyComponentFromOptic is an empty function in this game build (its body is shared with ~9900 empty
+            // constructors, so a patch there runs for all of them). The manager's SetOpticSight is where the optic
+            // gets handed to the updater now, so the work runs after it, on the manager's updater.
             protected override MethodBase GetTargetMethod()
-                => AccessTools.Method(typeof(OpticComponentUpdater), nameof(OpticComponentUpdater.CopyComponentFromOptic));
+                => AccessTools.Method(typeof(EFT.CameraControl.OpticCameraManager), nameof(EFT.CameraControl.OpticCameraManager.SetOpticSight));
 
             [PatchPostfix]
-            private static void Postfix(OpticComponentUpdater __instance)
+            private static void Postfix(EFT.CameraControl.OpticCameraManager __instance)
             {
                 if (!Settings.ModEnabled.Value) return;
-                if (__instance == null) return;
+                OpticComponentUpdater updater = __instance == null ? null : __instance._opticUpdater;
+                if (updater == null) return;
+                Apply(updater);
+            }
+
+            private static void Apply(OpticComponentUpdater __instance)
+            {
                 if (ShouldSuppressPiPDisableForCurrentOptic(__instance)) return;
 
                 // Cache the optic camera transform for ReticleRenderer camera alignment

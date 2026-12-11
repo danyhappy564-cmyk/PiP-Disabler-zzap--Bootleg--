@@ -42,7 +42,9 @@ namespace PiPDisabler.Patches
                     return false;
                 }
 
+#pragma warning disable P5005 // Stance Overhaul is a managed mod type: its fields are real fields
                 _stateField = AccessTools.Field(_controllerType, "_stanceState");
+#pragma warning restore P5005
                 PiPDisablerPlugin.LogSource.LogInfo("[StanceOverhaulCompat] Stance Overhaul detected — scope is bypassed during its stance transitions.");
             }
 
