@@ -49,7 +49,7 @@ namespace PiPDisabler.Patches
                 Transform opticBone = FindBoneFor(pwa, os);
                 if (opticBone == null) return false;
 
-                var firearmController = player.HandsController as Player.FirearmController;
+                var firearmController = Spt50.Il2.As<Player.FirearmController>(player.HandsController);
                 var weaponPrefab = firearmController?.Firearms?.WeaponPrefab;
                 var weaponRoot = weaponPrefab != null ? weaponPrefab.Hierarchy?.GetTransform(ECharacterWeaponBones.weapon) : null;
                 if (weaponRoot == null) return false;

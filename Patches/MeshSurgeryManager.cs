@@ -264,7 +264,7 @@ namespace PiPDisabler
         private static CutProfileCache GetOrCreateCurrentWeaponCache(Transform scopeRoot, Transform activeMode)
         {
             var player = Singleton<GameWorld>.Instance != null ? Singleton<GameWorld>.Instance.MainPlayer : null;
-            var fc = player != null ? player.HandsController as Player.FirearmController : null;
+            var fc = player != null ? Spt50.Il2.As<Player.FirearmController>(player.HandsController) : null;
             var weapon = fc != null ? fc.Item as Weapon : null;
 
             var weaponRootTf = FindWeaponTransform(scopeRoot);
@@ -278,7 +278,7 @@ namespace PiPDisabler
             {
                 var heldPrefab = fc.ControllerGameObject != null ? fc.ControllerGameObject.GetComponent<WeaponPrefab>() : null;
                 var scopePrefab = weaponRootTf.GetComponentInParent<WeaponPrefab>();
-                if (heldPrefab != null && scopePrefab != null && !ReferenceEquals(heldPrefab, scopePrefab))
+                if (heldPrefab != null && scopePrefab != null && !Spt50.Il2.Same(heldPrefab, scopePrefab))
                 {
                     PiPDisablerPlugin.DebugLogInfo("[MeshSurgery] Scope belongs to another gun than the one in hands (weapon switch) — skipped");
                     return null;
@@ -694,7 +694,7 @@ namespace PiPDisabler
         private static void BindInventoryEvents(Player player)
         {
             var inventory = player != null ? player.InventoryController : null;
-            if (inventory == null || ReferenceEquals(_inventoryEventSource, inventory))
+            if (inventory == null || Spt50.Il2.Same(_inventoryEventSource, inventory))
                 return;
 
             UnbindInventoryEvents();
@@ -786,7 +786,7 @@ namespace PiPDisabler
 
         private static Weapon FindOwningWeapon(ItemAddress address, Item changedItem)
         {
-            if (changedItem is Weapon changedWeapon)
+            if (Spt50.Il2.Is<Weapon>(changedItem, out var changedWeapon))
                 return changedWeapon;
 
             var parents = address.GetAllParentItems(false);
@@ -795,7 +795,7 @@ namespace PiPDisabler
 
             foreach (var parent in parents)
             {
-                if (parent is Weapon weapon)
+                if (Spt50.Il2.Is<Weapon>(parent, out var weapon))
                     return weapon;
             }
 
@@ -888,14 +888,14 @@ namespace PiPDisabler
 
         private static bool IsIgnoredWeaponChange(Item item, ItemAddress address)
         {
-            if (address?.Container is Slot slot &&
+            if (Spt50.Il2.Is<Slot>(address?.Container, out var slot) &&
                 slot.ID == EWeaponModType.mod_magazine.ToString())
                 return true;
 
-            if (item is EFT.InventoryLogic.Magazine)
+            if (Spt50.Il2.Is<EFT.InventoryLogic.Magazine>(item))
                 return true;
 
-            if (item is EFT.InventoryLogic.Ammo)
+            if (Spt50.Il2.Is<EFT.InventoryLogic.Ammo>(item))
                 return true;
 
             return false;

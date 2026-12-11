@@ -45,7 +45,7 @@ namespace PiPDisabler.Patches
                 {
                     foreach (var eventsConsumer in consumers)
                     {
-                        if (eventsConsumer is WeaponSoundPlayer soundPlayer)
+                        if (Spt50.Il2.Is<WeaponSoundPlayer>(eventsConsumer, out var soundPlayer))
                         {
                             soundPlayer.SoundEventHandler(soundName);
                             break;

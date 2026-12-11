@@ -122,22 +122,23 @@ namespace PiPDisabler.Patches
 
     internal sealed class TacticalRangeFinderIgnoreLocalBodyPatch : ModulePatch
     {
-        private static readonly RaycastHit[] RaycastHits = new RaycastHit[64];
+        // The game fills it (RaycastNonAlloc): a game array, a C# one would come back unchanged.
+        private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<RaycastHit> RaycastHits = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<RaycastHit>(64);
 
-        private static readonly FieldInfo DistanceOutputFormatField =
-            AccessTools.Field(typeof(TacticalRangeFinderController), "_distanceOutputFormat");
-        private static readonly FieldInfo NoDistanceTextField =
-            AccessTools.Field(typeof(TacticalRangeFinderController), "_noDistanceText");
-        private static readonly FieldInfo TextOnDisplayField =
-            AccessTools.Field(typeof(TacticalRangeFinderController), "_textOnDisplay");
-        private static readonly FieldInfo BoneToCastRayField =
-            AccessTools.Field(typeof(TacticalRangeFinderController), "_boneToCastRay");
-        private static readonly FieldInfo RayStartOffsetField =
-            AccessTools.Field(typeof(TacticalRangeFinderController), "_rayStartOffset");
-        private static readonly FieldInfo MaxCastDistanceField =
-            AccessTools.Field(typeof(TacticalRangeFinderController), "_maxCastDistance");
-        private static readonly FieldInfo MaskField =
-            AccessTools.Field(typeof(TacticalRangeFinderController), "_mask");
+        private static readonly PropertyInfo DistanceOutputFormatField =
+            AccessTools.Property(typeof(TacticalRangeFinderController), "_distanceOutputFormat");
+        private static readonly PropertyInfo NoDistanceTextField =
+            AccessTools.Property(typeof(TacticalRangeFinderController), "_noDistanceText");
+        private static readonly PropertyInfo TextOnDisplayField =
+            AccessTools.Property(typeof(TacticalRangeFinderController), "_textOnDisplay");
+        private static readonly PropertyInfo BoneToCastRayField =
+            AccessTools.Property(typeof(TacticalRangeFinderController), "_boneToCastRay");
+        private static readonly PropertyInfo RayStartOffsetField =
+            AccessTools.Property(typeof(TacticalRangeFinderController), "_rayStartOffset");
+        private static readonly PropertyInfo MaxCastDistanceField =
+            AccessTools.Property(typeof(TacticalRangeFinderController), "_maxCastDistance");
+        private static readonly PropertyInfo MaskField =
+            AccessTools.Property(typeof(TacticalRangeFinderController), "_mask");
         private static readonly MethodInfo SetMonospaceTextMethod =
             AccessTools.Method(AccessTools.TypeByName("EFT.StringExtensions")
                 ?? AccessTools.TypeByName("GClass1673")
@@ -155,7 +156,7 @@ namespace PiPDisabler.Patches
 
             try
             {
-                var bone = BoneToCastRayField?.GetValue(__instance) as Transform;
+                var bone = Spt50.Il2.As<Transform>(BoneToCastRayField?.GetValue(__instance));
                 if (bone == null) return true;
 
                 float rayStartOffset = GetFieldFloat(RayStartOffsetField, __instance, 0f);
@@ -200,7 +201,7 @@ namespace PiPDisabler.Patches
             }
         }
 
-        private static void SortHitsByDistance(RaycastHit[] hits, int count)
+        private static void SortHitsByDistance(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<RaycastHit> hits, int count)
         {
             for (int i = 1; i < count; i++)
             {
@@ -247,14 +248,14 @@ namespace PiPDisabler.Patches
             }
         }
 
-        private static int GetFieldInt(FieldInfo field, TacticalRangeFinderController instance, int fallback)
+        private static int GetFieldInt(PropertyInfo field, TacticalRangeFinderController instance, int fallback)
         {
             if (field == null) return fallback;
             object value = field.GetValue(instance);
             return value != null ? System.Convert.ToInt32(value) : fallback;
         }
 
-        private static float GetFieldFloat(FieldInfo field, TacticalRangeFinderController instance, float fallback)
+        private static float GetFieldFloat(PropertyInfo field, TacticalRangeFinderController instance, float fallback)
         {
             if (field == null) return fallback;
             object value = field.GetValue(instance);
@@ -373,7 +374,7 @@ namespace PiPDisabler.Patches
             if (__instance == null || eventArgs == null || eventArgs.Status != CommandStatus.Succeed) return;
 
             var localPlayer = Helpers.GetLocalPlayer();
-            if (!ReferenceEquals(__instance, localPlayer)) return;
+            if (!Spt50.Il2.Same(__instance, localPlayer)) return;
 
             PiPDisablerPlugin.DebugLogInfo(
                 $"[Patch] OnSetInHands frame={Time.frameCount} item='{eventArgs.Item?.TemplateId ?? "null"}'");

@@ -277,7 +277,7 @@ namespace PiPDisabler
                 // is exposed by Item.Template (and stored in its _template field).
                 object template = sc.Item?.Template;
                 if (template == null)
-                    template = HarmonyLib.AccessTools.Field(sc.GetType(), "_template")?.GetValue(sc);
+                    template = HarmonyLib.AccessTools.Property(sc.GetType(), "_template")?.GetValue(sc);
 
                 if (template != null)
                 {
@@ -614,7 +614,7 @@ namespace PiPDisabler
 
                 if (smvc == null) return null;
 
-                var result = _sightModProp.GetValue(smvc) as SightComponent;
+                var result = Spt50.Il2.As<SightComponent>(_sightModProp.GetValue(smvc));
                 if (result != null)
                 {
                     _cachedSightComponent = result;

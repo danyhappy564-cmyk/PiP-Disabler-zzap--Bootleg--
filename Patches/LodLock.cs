@@ -60,7 +60,20 @@ namespace PiPDisabler
                     }
                 }
 
+#if SPT5
+                // No ForceLOD in this game build: the group stops switching (all levels drawn) and every
+                // renderer of the lower levels is switched off, which leaves LOD0 drawn alone.
+                g.enabled = false;
+                for (int i = 1; i < lods.Length; i++)
+                    foreach (var r in lods[i].renderers)
+                        if (r != null && !lod0.Contains(r))
+                        {
+                            _hidden.Add(new KeyValuePair<Renderer, bool>(r, r.forceRenderingOff));
+                            r.forceRenderingOff = true;
+                        }
+#else
                 g.ForceLOD(0);
+#endif
                 _forced.Add(g);
                 log.Append($" group '{g.name}' ({lods.Length} levels, LOD0={lod0.Count} renderers)");
             }
@@ -104,7 +117,11 @@ namespace PiPDisabler
         {
             if (_forced.Count == 0 && _hidden.Count == 0) { _notDrawn.Clear(); return; }
             foreach (var g in _forced)
+#if SPT5
+                try { if (g != null) g.enabled = true; } catch { }
+#else
                 try { if (g != null) g.ForceLOD(-1); } catch { }
+#endif
             foreach (var kv in _hidden)
                 try { if (kv.Key != null) kv.Key.forceRenderingOff = kv.Value; } catch { }
             PiPDisablerPlugin.DebugLogInfo($"[LodLock] restored {_forced.Count} LOD groups, {_hidden.Count} hidden twins");

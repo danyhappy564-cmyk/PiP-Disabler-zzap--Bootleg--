@@ -48,7 +48,7 @@ namespace PiPDisabler.Patches
 
             try
             {
-                if (!ReferenceEquals(player, _cachedPlayer) || _cachedController == null)
+                if (!Spt50.Il2.Same(player, _cachedPlayer) || _cachedController == null)
                 {
                     _cachedPlayer = player;
                     _cachedController = player.GetComponent(_controllerType);

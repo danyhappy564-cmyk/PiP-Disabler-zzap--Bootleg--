@@ -25,7 +25,7 @@ namespace PiPDisabler
         // Cached reflection field for OpticSight inside OpticComponentUpdater.
         // The field name is obfuscated and varies between EFT builds, so we
         // discover it by type instead of relying on a hard-coded name.
-        private static FieldInfo _opticSightField;
+        private static PropertyInfo _opticSightField;
         private static bool _opticSightFieldSearched;
 
         // BaseOpticCamera is the global PiP camera. Disabling per-scope OpticComponentUpdater cameras
@@ -236,7 +236,7 @@ namespace PiPDisabler
                 var field = GetOpticSightField();
                 if (field == null) return false;
 
-                var os = field.GetValue(updater) as OpticSight;
+                var os = Spt50.Il2.As<OpticSight>(field.GetValue(updater));
                 if (os == null) return false;
 
                 return ScopeLifecycle.ShouldBypassForCurrentOptic(os);
@@ -247,17 +247,17 @@ namespace PiPDisabler
             }
         }
 
-        internal static FieldInfo GetOpticSightField()
+        internal static PropertyInfo GetOpticSightField()
         {
             if (!_opticSightFieldSearched)
             {
                 _opticSightFieldSearched = true;
-                // Search all instance fields (including private) for one of type OpticSight
-                var fields = typeof(OpticComponentUpdater).GetFields(
+                // Search the instance members (game fields are properties here) for one of type OpticSight
+                var fields = typeof(OpticComponentUpdater).GetProperties(
                     BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
                 foreach (var f in fields)
                 {
-                    if (f.FieldType == typeof(OpticSight))
+                    if (f.PropertyType == typeof(OpticSight))
                     {
                         _opticSightField = f;
                         PiPDisablerPlugin.DebugLogInfo(

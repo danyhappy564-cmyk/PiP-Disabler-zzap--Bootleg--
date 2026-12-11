@@ -1556,7 +1556,7 @@ namespace PiPDisabler
 
         // Resolved lazily: a missing field must only disable the reload bypass, never throw from
         // ScopeLifecycle's static initializer (which would take the whole mod down).
-        private static AccessTools.FieldRef<ProceduralWeaponAnimation, Player.ValueBlenderDelay> _tacticalReloadRef;
+        private static System.Func<ProceduralWeaponAnimation, Player.ValueBlenderDelay> _tacticalReloadRef;
         private static bool _tacticalReloadRefResolved;
 
         private static bool IsReloadActive()
@@ -1572,7 +1572,7 @@ namespace PiPDisabler
                     _tacticalReloadRefResolved = true;
                     try
                     {
-                        _tacticalReloadRef = AccessTools.FieldRefAccess<ProceduralWeaponAnimation, Player.ValueBlenderDelay>("_tacticalReload");
+                        _tacticalReloadRef = p => p._tacticalReload; // game fields are properties here
                     }
                     catch (Exception ex)
                     {
@@ -1610,7 +1610,7 @@ namespace PiPDisabler
             if (movementContext == null)
                 return;
 
-            movementContext.OnStateChanged += OnMovementStateChanged;
+            _stateHandler ??= (EFT.MovementContext.OnStateChangeDelegate)(System.Action<EPlayerState, EPlayerState>)OnMovementStateChanged; movementContext.add_OnStateChanged(_stateHandler); // the same game delegate must be removed later
             _subscribedMovementContext = movementContext;
         }
 
@@ -1619,11 +1619,12 @@ namespace PiPDisabler
             if (_subscribedMovementContext == null)
                 return;
 
-            try { _subscribedMovementContext.OnStateChanged -= OnMovementStateChanged; }
+            try { if (_stateHandler != null) _subscribedMovementContext.remove_OnStateChanged(_stateHandler); }
             catch { }
             _subscribedMovementContext = null;
         }
 
+        private static EFT.MovementContext.OnStateChangeDelegate _stateHandler;
         private static void OnMovementStateChanged(EPlayerState previousState, EPlayerState nextState)
         {
             if (previousState != EPlayerState.Sprint || nextState == EPlayerState.Sprint)

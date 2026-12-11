@@ -150,7 +150,7 @@ namespace PiPDisabler.Patches
 
         internal static bool ShouldDisableGrassMotionVectors(GPUInstancerManager manager)
         {
-            if (!(manager is GPUInstancerDetailManager))
+            if (!Spt50.Il2.Is<GPUInstancerDetailManager>(manager))
                 return false;
 
             var camera = manager.Camera;

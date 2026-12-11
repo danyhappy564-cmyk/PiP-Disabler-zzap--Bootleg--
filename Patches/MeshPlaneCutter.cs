@@ -9,9 +9,22 @@ namespace PiPDisabler
     {
         public enum KeepSide { Positive, Negative }
 
+        private static bool _noCopyReported;
+
         public static Mesh MakeReadableMeshCopy(Mesh nonReadableMesh)
         {
             if (nonReadableMesh == null) return null;
+#if SPT5
+            // This game build has no GPU-buffer copy calls (vertexBufferCount, GetIndexBuffer, SetSubMesh, ...).
+            // A readable mesh is copied as it is; a non-readable one cannot be cut and is left alone.
+            if (nonReadableMesh.isReadable) return UnityEngine.Object.Instantiate(nonReadableMesh);
+            if (!_noCopyReported)
+            {
+                _noCopyReported = true;
+                PiPDisablerPlugin.LogSource?.LogWarning($"[MeshPlaneCutter] mesh '{nonReadableMesh.name}' is not readable; it is left uncut (no GPU copy in this game build)");
+            }
+            return null;
+#else
 
             // Some runtime meshes (e.g. 'MuzzleJet UpdateOrCreateMesh') have no GPU vertex buffer.
             // Bail out before allocating; a failed copy used to leak a Mesh (and GPU buffers) every rebuild.
@@ -68,6 +81,7 @@ namespace PiPDisabler
                 if (!ok && meshCopy != null)
                     UnityEngine.Object.Destroy(meshCopy);
             }
+#endif
         }
 
         public static bool CutMeshDirect(

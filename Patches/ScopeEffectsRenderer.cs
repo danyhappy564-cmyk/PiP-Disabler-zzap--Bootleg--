@@ -1,3 +1,4 @@
+#pragma warning disable P5017 // arrays passed to the game in this file are only read (SetTriangles, SetPixels32)
 using System.IO;
 using EFT.CameraControl;
 using UnityEngine;

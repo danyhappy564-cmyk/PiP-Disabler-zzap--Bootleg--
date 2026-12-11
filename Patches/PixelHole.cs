@@ -1,3 +1,4 @@
+#pragma warning disable P5017 // arrays passed to the game in this file are only read (SetTriangles, SetPixels32)
 using System;
 using System.Collections.Generic;
 using EFT.CameraControl;
@@ -71,7 +72,7 @@ namespace PiPDisabler
         }
         private static readonly List<Renderer> _hands = new List<Renderer>(8);
         private static readonly Dictionary<Renderer, HandState> _handsMoved = new Dictionary<Renderer, HandState>();
-        private static readonly System.Reflection.FieldInfo WatchesField = HarmonyLib.AccessTools.Field(typeof(EFT.PlayerBody), "_watches");
+        private static readonly System.Reflection.PropertyInfo WatchesField = HarmonyLib.AccessTools.Property(typeof(EFT.PlayerBody), "_watches");
 
         internal static bool Enabled => Settings.PixelHoleMode != null && Settings.PixelHoleMode.Value && !_failedThisSession;
         internal static bool Active => _os != null;
@@ -116,7 +117,7 @@ namespace PiPDisabler
                 foreach (var mf in ScopeHierarchy.FindTargetMeshFilters(scopeRoot, activeMode))
                 {
                     var r = mf != null ? mf.GetComponent<Renderer>() : null;
-                    if (r != null && !(r is SkinnedMeshRenderer)) _candidates.Add(r);
+                    if (r != null && !Spt50.Il2.Is<SkinnedMeshRenderer>(r)) _candidates.Add(r);
                 }
                 _lodHidden.Clear();
                 if (_weaponRoot != null)
@@ -208,7 +209,7 @@ namespace PiPDisabler
                 var g = skin.GetComponentInChildren<LODGroup>(true);
                 if (g == null) g = skin.GetComponentInParent<LODGroup>();
                 var sb = new System.Text.StringBuilder();
-                sb.Append($"player={player.GetType().Name} skin='{skin.name}' ");
+                sb.Append($"player={player.GetIl2CppType().Name} skin='{skin.name}' ");
                 if (g != null)
                 {
                     var lods = g.GetLODs();
@@ -227,15 +228,15 @@ namespace PiPDisabler
                 foreach (var r in skin.GetRenderers())
                     if (r != null && !_hands.Contains(r)) _hands.Add(r);
             }
-            else _handSetup = $"player={player.GetType().Name} no Hands skin";
-            if (WatchesField != null && WatchesField.GetValue(body) is Component watch && watch != null)
+            else _handSetup = $"player={player.GetIl2CppType().Name} no Hands skin";
+            if (WatchesField != null && Spt50.Il2.Is<Component>(WatchesField.GetValue(body), out var watch) && watch != null)
                 foreach (var r in watch.GetComponentsInChildren<Renderer>(true))
                     if (r != null && !_hands.Contains(r)) _hands.Add(r);
         }
 
         private static Mesh MeshOf(Renderer r)
         {
-            if (r is SkinnedMeshRenderer s) return s.sharedMesh;
+            if (Spt50.Il2.Is<SkinnedMeshRenderer>(r, out var s)) return s.sharedMesh;
             var mf = r.GetComponent<MeshFilter>();
             return mf != null ? mf.sharedMesh : null;
         }
@@ -259,7 +260,7 @@ namespace PiPDisabler
             try
             {
                 r.forceRenderingOff = st.ForceOff;
-                if (r is SkinnedMeshRenderer s) s.updateWhenOffscreen = st.Offscreen;
+                if (Spt50.Il2.Is<SkinnedMeshRenderer>(r, out var s)) s.updateWhenOffscreen = st.Offscreen;
             }
             catch { }
             _handsMoved.Remove(r);
@@ -272,7 +273,7 @@ namespace PiPDisabler
                     try
                     {
                         kv.Key.forceRenderingOff = kv.Value.ForceOff;
-                        if (kv.Key is SkinnedMeshRenderer s) s.updateWhenOffscreen = kv.Value.Offscreen;
+                        if (Spt50.Il2.Is<SkinnedMeshRenderer>(kv.Key, out var s)) s.updateWhenOffscreen = kv.Value.Offscreen;
                     }
                     catch { }
             _handsMoved.Clear();
@@ -383,7 +384,7 @@ namespace PiPDisabler
                 }
                 if (!_handsMoved.ContainsKey(r))
                 {
-                    var smr = r as SkinnedMeshRenderer;
+                    var smr = Spt50.Il2.As<SkinnedMeshRenderer>(r);
                     _handsMoved[r] = new HandState { Offscreen = smr != null && smr.updateWhenOffscreen, ForceOff = r.forceRenderingOff };
                     r.forceRenderingOff = true;
                     if (smr != null) smr.updateWhenOffscreen = true;
@@ -394,7 +395,7 @@ namespace PiPDisabler
                 // with the renderer's own property block and its light-probe ambient.
                 Mesh drawMesh = mesh;
                 Matrix4x4 world = r.localToWorldMatrix;
-                if (r is SkinnedMeshRenderer bake)
+                if (Spt50.Il2.Is<SkinnedMeshRenderer>(r, out var bake))
                 {
                     if (!_baked.TryGetValue(r, out var bm) || bm == null)
                     {
@@ -455,7 +456,12 @@ namespace PiPDisabler
                 for (int i = 0; i < ShNames.Length; i++) _shIds[i] = Shader.PropertyToID(ShNames[i]);
             }
             Vector3 pos = r.probeAnchor != null ? r.probeAnchor.position : r.bounds.center;
+#if SPT5
+            // No light-probe interpolation or ambient probe in this game build: the flat ambient colour stands in (DC term only).
+            SphericalHarmonicsL2 sh = default; var ambient = RenderSettings.ambientLight; sh[0, 0] = ambient.r; sh[1, 0] = ambient.g; sh[2, 0] = ambient.b;
+#else
             LightProbes.GetInterpolatedProbe(pos, r, out SphericalHarmonicsL2 sh);
+#endif
             for (int c = 0; c < 3; c++)
             {
                 mpb.SetVector(_shIds[c], new Vector4(sh[c, 3], sh[c, 1], sh[c, 2], sh[c, 0] - sh[c, 6]));
@@ -508,8 +514,8 @@ namespace PiPDisabler
                     if (r == null) { sb.Append(" | null"); continue; }
                     var mesh = MeshOf(r);
                     var b = r.bounds;
-                    var smr = r as SkinnedMeshRenderer;
-                    sb.Append($" | '{r.name}' {r.GetType().Name} enabled={r.enabled} active={r.gameObject.activeInHierarchy} forceOff={r.forceRenderingOff} isVisible={r.isVisible} layer={r.gameObject.layer} moved={_handsMoved.ContainsKey(r)} lodHidden={_lodHidden.Contains(r)} touches={Touches(c, b, sc, reach)} mesh={(mesh != null ? mesh.name + "/" + mesh.subMeshCount : "null")}");
+                    var smr = Spt50.Il2.As<SkinnedMeshRenderer>(r);
+                    sb.Append($" | '{r.name}' {r.GetIl2CppType().Name} enabled={r.enabled} active={r.gameObject.activeInHierarchy} forceOff={r.forceRenderingOff} isVisible={r.isVisible} layer={r.gameObject.layer} moved={_handsMoved.ContainsKey(r)} lodHidden={_lodHidden.Contains(r)} touches={Touches(c, b, sc, reach)} mesh={(mesh != null ? mesh.name + "/" + mesh.subMeshCount : "null")}");
                     if (smr != null) sb.Append($" rootBone={(smr.rootBone != null ? smr.rootBone.name : "null")} offscreen={smr.updateWhenOffscreen}");
                     sb.Append($" bounds c=({b.center.x:F2},{b.center.y:F2},{b.center.z:F2}) s=({b.size.x:F2},{b.size.y:F2},{b.size.z:F2}) cam=({c.transform.position.x:F2},{c.transform.position.y:F2},{c.transform.position.z:F2})");
                     Vector3 bs = c.WorldToScreenPoint(b.center);
@@ -569,11 +575,19 @@ namespace PiPDisabler
         {
             var shader = m.shader;
             if (shader == null) return -1;
+#if SPT5
+            // No pass-tag lookup in this game build: Unity names the deferred pass after its LightMode.
+            for (int i = 0; i < m.passCount; i++)
+                if (string.Equals(m.GetPassName(i), "DEFERRED", StringComparison.OrdinalIgnoreCase))
+                    return i;
+            return -1;
+#else
             var tag = new ShaderTagId("LightMode");
             for (int i = 0; i < m.passCount; i++)
                 if (string.Equals(shader.FindPassTagValue(i, tag).name, "Deferred", StringComparison.OrdinalIgnoreCase))
                     return i;
             return -1;
+#endif
         }
 
         private static void RestoreMoved()

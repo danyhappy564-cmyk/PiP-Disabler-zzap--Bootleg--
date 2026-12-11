@@ -17,7 +17,7 @@ namespace PiPDisabler.Patches
             => AccessTools.Method(typeof(ScopeZoomHandler), nameof(ScopeZoomHandler.UpdateScope));
 
         [PatchPrefix]
-        private static bool Prefix(IAdjustableOpticData ____adjustableOpticData)
-            => ____adjustableOpticData != null;
+        private static bool Prefix(ScopeZoomHandler __instance)
+            => __instance == null || __instance._adjustableOpticData != null; // private fields are read from the instance here
     }
 }

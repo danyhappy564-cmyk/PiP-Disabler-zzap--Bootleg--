@@ -254,7 +254,7 @@ namespace PiPDisabler
                 if (_hidden[i].Renderer == r) return;
 
             var mf = r.GetComponent<MeshFilter>();
-            var smr = r as SkinnedMeshRenderer;
+            var smr = Spt50.Il2.As<SkinnedMeshRenderer>(r);
             Mesh origMesh = null;
 
             if (smr != null)
@@ -504,7 +504,7 @@ namespace PiPDisabler
                 // Must have real geometry (lens renderers are already empty-meshed, but
                 // check explicitly so we don't add zero-vert renderers to the mask pass).
                 var mf  = r.GetComponent<MeshFilter>();
-                var smr = r as SkinnedMeshRenderer;
+                var smr = Spt50.Il2.As<SkinnedMeshRenderer>(r);
                 Mesh mesh = mf?.sharedMesh ?? smr?.sharedMesh;
                 if (mesh == null || mesh.vertexCount == 0) continue;
 

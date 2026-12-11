@@ -110,7 +110,7 @@ namespace PiPDisabler.Patches
     internal sealed class OpticCameraManagerEnableOptic_NoPipPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
-            => AccessTools.Method(typeof(EFT.CameraControl.OpticCameraManager), "OnOpticSightEnabled");
+            => AccessTools.Method(typeof(EFT.CameraControl.OpticCameraManager), nameof(EFT.CameraControl.OpticCameraManager.EnableCurrentOpticSight)); // was OnOpticSightEnabled
 
         [PatchPrefix]
         private static bool Prefix(EFT.CameraControl.OpticCameraManager __instance, OpticSight opticSight)

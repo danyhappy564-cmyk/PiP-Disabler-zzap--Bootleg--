@@ -8,8 +8,8 @@ namespace PiPDisabler.Patches
 {
     internal sealed class RecoilReturnToZeroPatch : ModulePatch
     {
-        private static readonly FieldInfo _afterRecoilDefaultPositionField =
-            AccessTools.Field(typeof(NewRotationRecoilProcess), "_afterRecoilDefaultPosition");
+        private static readonly PropertyInfo _afterRecoilDefaultPositionField =
+            AccessTools.Property(typeof(NewRotationRecoilProcess), "_afterRecoilDefaultPosition");
 
         protected override MethodBase GetTargetMethod()
             => AccessTools.Method(typeof(NewRotationRecoilProcess), nameof(NewRotationRecoilProcess.CalculateAfterRecoilWeaponOffset));

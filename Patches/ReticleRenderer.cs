@@ -1327,7 +1327,7 @@ namespace PiPDisabler
             if (!renderer.gameObject.activeInHierarchy) return;
 
             var mf = renderer.GetComponent<MeshFilter>();
-            var smr = renderer as SkinnedMeshRenderer;
+            var smr = Spt50.Il2.As<SkinnedMeshRenderer>(renderer);
             Mesh mesh = mf?.sharedMesh ?? smr?.sharedMesh;
             if (mesh == null) return;
 

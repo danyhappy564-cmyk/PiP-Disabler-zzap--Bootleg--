@@ -39,7 +39,7 @@ namespace PiPDisabler.Patches
             {
                 if (!CameraManager.Exist || CameraManager.Instance == null) return;
                 _fovEventSource = CameraManager.Instance;
-                _fovEventSource.OnFovChanged += OnFovChanged;
+                _fovHandler ??= (Il2CppSystem.Action<float>)(System.Action<float>)OnFovChanged; _fovEventSource.add_OnFovChanged(_fovHandler); // the same game delegate must be removed later
             }
             catch { _fovEventSource = null; }
         }
@@ -47,11 +47,12 @@ namespace PiPDisabler.Patches
         private static void UnsubscribeFovChanged()
         {
             if (_fovEventSource == null) return;
-            try { _fovEventSource.OnFovChanged -= OnFovChanged; }
+            try { if (_fovHandler != null) _fovEventSource.remove_OnFovChanged(_fovHandler); }
             catch { }
             _fovEventSource = null;
         }
 
+        private static Il2CppSystem.Action<float> _fovHandler;
         private static void OnFovChanged(float currentFov)
         {
             if (_isActive) UpdateScale();
