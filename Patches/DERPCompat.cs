@@ -12,7 +12,7 @@ namespace PiPDisabler.Patches
         private static Harmony _harmony;
         public static void Enable()
         {
-            if (!Chainloader.PluginInfos.ContainsKey(DERPFixPluginGuid))
+            if (!BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey(DERPFixPluginGuid))
             {
                 PiPDisablerPlugin.DebugLogInfo("[DERPCompat] DynamicExternalResolution not installed, no patching O.o");
                 return;

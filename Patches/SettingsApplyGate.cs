@@ -51,7 +51,7 @@ namespace PiPDisabler
                     _searched = true;
                     try
                     {
-                        if (Chainloader.PluginInfos.TryGetValue(ConfigManagerGuid, out var info) && info.Instance != null)
+                        if (BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.TryGetValue(ConfigManagerGuid, out var info) && info.Instance != null)
                         {
                             _manager = info.Instance;
                             _displayingWindow = _manager.GetType().GetProperty("DisplayingWindow",

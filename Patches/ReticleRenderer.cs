@@ -141,7 +141,7 @@ namespace PiPDisabler
 
             try
             {
-                ScopeReticle scopeReticle = os.ScopeData != null ? os.ScopeData.Reticle : null;
+                ScopeReticle scopeReticle = OpticCompat.ScopeDataOf(os) != null ? OpticCompat.ScopeDataOf(os).Reticle : null;
                 if (scopeReticle != null && scopeReticle.Mesh != null && scopeReticle.Material != null)
                 {
                     _savedScopeReticle = scopeReticle;
@@ -205,7 +205,7 @@ namespace PiPDisabler
             try
             {
                 _opticTransform = os.transform;
-                _scopeDataTransform = os.ScopeData != null ? os.ScopeData.transform : null;
+                _scopeDataTransform = OpticCompat.ScopeDataOf(os) != null ? OpticCompat.ScopeDataOf(os).transform : null;
                 _zeroLocalValid = false;
                 _zeroAlignEngaged = false;
 
@@ -427,7 +427,7 @@ namespace PiPDisabler
             {
                 if (mesh.isReadable)
                 {
-                    mesh.GetVertices(extracted);
+                    OpticCompat.Vertices(mesh, extracted);
                 }
                 else
                 {
@@ -436,7 +436,7 @@ namespace PiPDisabler
                     {
                         try
                         {
-                            readableCopy.GetVertices(extracted);
+                            OpticCompat.Vertices(readableCopy, extracted);
                         }
                         finally
                         {
@@ -509,7 +509,7 @@ namespace PiPDisabler
 
             if (!_preCullRegistered)
             {
-                Camera.onPreCull += OnPreCullCallback;
+                OpticCompat.CamHooks.AddPreCull(OnPreCullCallback);
                 _preCullRegistered = true;
             }
 
@@ -521,7 +521,7 @@ namespace PiPDisabler
         {
             if (_preCullRegistered)
             {
-                Camera.onPreCull -= OnPreCullCallback;
+                OpticCompat.CamHooks.RemovePreCull(OnPreCullCallback);
                 _preCullRegistered = false;
             }
 
@@ -1426,7 +1426,7 @@ namespace PiPDisabler
 
             if (_afterNvgShaderBundle != null)
             {
-                foreach (Shader bundledShader in _afterNvgShaderBundle.LoadAllAssets<Shader>())
+                foreach (Shader bundledShader in OpticCompat.Shaders(_afterNvgShaderBundle))
                 {
                     if (bundledShader != null && bundledShader.name == AfterNvgReticleShaderName)
                         return bundledShader;

@@ -10,7 +10,7 @@ namespace PiPDisabler.Patches
 
         public static void Enable()
         {
-            if (!Chainloader.PluginInfos.ContainsKey(FOVFixPluginGuid))
+            if (!BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey(FOVFixPluginGuid))
             {
                 PiPDisablerPlugin.DebugLogInfo("[FOVFixCompat] FOVFix not installed, no patching O.o");
                 return;

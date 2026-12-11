@@ -1,4 +1,5 @@
 using BepInEx;
+using BepInEx.Unity.IL2CPP;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using Comfort.Common;
@@ -14,9 +15,9 @@ namespace PiPDisabler
     [BepInDependency("com.Shibatsu.DynamicExternalResolution", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("7Bpencil.MagicOpticMount", BepInDependency.DependencyFlags.SoftDependency)]
 
-    public sealed class PiPDisablerPlugin : BaseUnityPlugin
+    public sealed class PiPDisablerPlugin : BasePlugin
     {
-        public const string PluginVersion = "3.8.1";
+        public const string PluginVersion = "4.0.0";
 
         public static ManualLogSource LogSource;
         internal static PiPDisablerPlugin Instance;
@@ -37,10 +38,13 @@ namespace PiPDisabler
             }
         }
 
-        private void Awake()
+        public override void Load()
         {
             Instance = this;
-            LogSource = Logger;
+            LogSource = Log;
+            PluginRunner.Start(this, update: Update);
+            // BasePlugin is no MonoBehaviour: game exit comes through Application.quitting instead of OnApplicationQuit/OnDestroy.
+            Application.add_quitting((Il2CppSystem.Action)(Action)OnQuit);
             LogSource.LogInfo($"PiP-Disabler {PluginVersion} loaded.");
             Settings.Init(Config);
             UserData.MoveOldFiles();
@@ -52,12 +56,7 @@ namespace PiPDisabler
             Settings.ScopeWhitelistNames.SettingChanged += OnWhitelistSettingsChanged;
         }
 
-        private void OnApplicationQuit()
-        {
-            PerScopeMeshSurgerySettings.FlushPendingWrite();
-        }
-
-        private void OnDestroy()
+        private static void OnQuit()
         {
             PerScopeMeshSurgerySettings.FlushPendingWrite();
             // Plugin unload or game exit — restore everything

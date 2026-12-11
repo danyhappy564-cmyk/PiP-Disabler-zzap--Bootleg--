@@ -27,7 +27,7 @@ namespace PiPDisabler.Patches
             get
             {
                 if (!_installed.HasValue)
-                    _installed = Chainloader.PluginInfos.ContainsKey(MagicOpticMountGuid);
+                    _installed = BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey(MagicOpticMountGuid);
                 return _installed.Value;
             }
         }
@@ -133,7 +133,7 @@ namespace PiPDisabler.Patches
 
         private static bool IsSpecialOptic(OpticSight os)
         {
-            var data = os.ScopeData;
+            var data = OpticCompat.ScopeDataOf(os);
             if (data == null) return false;
             return (data.ThermalVisionData != null && data.ThermalVisionData.ThermalVision)
                    || (data.NightVisionData != null && data.NightVisionData.NightVision);

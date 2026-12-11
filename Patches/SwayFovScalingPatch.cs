@@ -2,7 +2,7 @@ using System.Reflection;
 using BepInEx.Configuration;
 using EFT.CameraControl;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace PiPDisabler.Patches

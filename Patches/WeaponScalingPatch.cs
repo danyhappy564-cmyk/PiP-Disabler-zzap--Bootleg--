@@ -5,7 +5,7 @@ using EFT;
 using EFT.CameraControl;
 using EFT.Settings;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace PiPDisabler.Patches
@@ -22,7 +22,7 @@ namespace PiPDisabler.Patches
         }
         // Upstream 2.0 (2026-10-04): follow every FOV step (the SetFov coroutine runs after
         // Update), so the weapon scale no longer lags the zoom animation by a frame.
-        private static CameraManager _fovEventSource;
+        private static ICameraManager _fovEventSource;
 
         public static void CaptureBaseState()
         {

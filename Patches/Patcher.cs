@@ -1,5 +1,5 @@
 using System;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace PiPDisabler.Patches
 {
@@ -31,9 +31,12 @@ namespace PiPDisabler.Patches
             SafeEnable<PiPDisabler.OpticSightLensFade_NoPipPatch>();
             SafeEnable<PWAMethod23Patch>();
             SafeEnable<PlayerLookPatch>();
+            SafeEnable<SetFovScopeRsPatch>();
+            SafeEnable<SetFovScopeMonoPatch>();
             SafeEnable<WeaponScalingPatch>();
             VisualRecoilCompensationPatch.Enable();
             SafeEnable<GrassMotionVectorSuppressionPatch>();
+            SafeEnable<GrassMotionVectorGetterPatch>();
             SafeEnable<PWAWeaponRootZOffsetPatch>();
             SafeEnable<FireModeSwitchMovementPatch>();
             SafeEnable<MagnificationSwitchMovementContextPatch>();

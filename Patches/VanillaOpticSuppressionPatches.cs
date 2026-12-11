@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using EFT.CameraControl;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace PiPDisabler.Patches
@@ -49,11 +49,11 @@ namespace PiPDisabler.Patches
 
             try
             {
-                manager.CurrentOpticSight = opticSight;
+                OpticCompat.SetCurrent(manager, opticSight);
 
-                if (opticSight.CameraData != null)
+                if (OpticCompat.CameraDataOf(opticSight) != null)
                 {
-                    manager.OpticRetrice?.SetOpticSight(opticSight);
+                    OpticCompat.SetOpticSight(manager, opticSight);
                     if (manager.Updater != null)
                         manager.Updater.CopyComponentFromOptic(opticSight);
                 }
@@ -66,8 +66,8 @@ namespace PiPDisabler.Patches
                     manager.Camera.gameObject.SetActive(true);
                 }
 
-                EnsureRenderTextureForVanilla(manager);
-                CameraManager.Instance.method_10();
+                EnsureRenderTextureForVanilla(OpticCompat.Manager(manager));
+                OpticCompat.OnOpticEnabled();
             }
             catch (Exception ex)
             {
@@ -126,10 +126,10 @@ namespace PiPDisabler.Patches
 
             try
             {
-                __instance.CurrentOpticSight = null;
-                __instance.OpticRetrice?.SetOpticSight(null);
+                OpticCompat.SetCurrent(__instance, null);
 
-                if (opticSight?.CameraData != null && __instance.Updater != null)
+
+                if (OpticCompat.CameraDataOf(opticSight) != null && __instance.Updater != null)
                     __instance.Updater.CopyComponentFromOptic(opticSight);
 
                 if (__instance.Camera != null)
@@ -168,9 +168,9 @@ namespace PiPDisabler.Patches
     internal sealed class CameraClassOnOpticEnabled_NoPipPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
-            // 4.1: method_10 lives on CameraManager (subscribed to OpticCameraManager.OnOpticEnabled),
-            // not on OpticCameraManager. Targeting the wrong type made this patch silently fail.
-            => AccessTools.Method(typeof(CameraManager), "method_10");
+            // The camera manager's "optic enabled" step (was method_10). The game runs the render-stack camera manager;
+            // the Mono one is its older twin (OpticCompat.OnOpticEnabled calls whichever is running).
+            => AccessTools.Method(typeof(CameraManagerRs), nameof(CameraManagerRs.OpticCameraManagerOnOpticEnabled));
 
         [PatchPrefix]
         private static bool Prefix()

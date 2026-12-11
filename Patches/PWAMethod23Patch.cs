@@ -4,7 +4,7 @@ using System.Reflection.Emit;
 using EFT.Animations;
 using EFT.CameraControl;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace PiPDisabler.Patches
@@ -26,35 +26,20 @@ namespace PiPDisabler.Patches
             FovOverrideContext.CurrentPwa = __instance;
         }
 
-        [PatchPostfix]
-        private static void Postfix()
+        // The game's methods carry no IL to rewrite here: OnAimOrPoseChanged marks its span instead, and the
+        // camera manager's SetFov prefix (SetFovScope) asks SetFovWithOverride while it is set.
+        [PatchFinalizer]
+        private static void Finalizer()
         {
             FovOverrideContext.CurrentPwa = null;
         }
 
-        [PatchTranspiler]
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            var setFov = AccessTools.Method(typeof(CameraManager), nameof(CameraManager.SetFov));
-            var replacement = AccessTools.Method(typeof(PWAMethod23Patch), nameof(SetFovWithOverride));
+        internal static bool InScope => FovOverrideContext.CurrentPwa != null;
 
-            foreach (var code in instructions)
-            {
-                if (code.opcode == OpCodes.Callvirt && Equals(code.operand, setFov))
-                {
-                    yield return new CodeInstruction(OpCodes.Call, replacement);
-                    continue;
-                }
-
-                yield return code;
-            }
-        }
-
-        private static void SetFovWithOverride(CameraManager cameraClass, float targetFov, float duration, bool force)
+        // true: let the game's SetFov run with targetFov/force (possibly changed); false: skip it.
+        internal static bool SetFovWithOverride(ref float targetFov, float duration, ref bool force)
         {
             var pwa = FovOverrideContext.CurrentPwa;
-            if (cameraClass == null)
-                return;
 
             bool modZoomEnabled =
                 Settings.ModEnabled.Value;
@@ -83,9 +68,10 @@ namespace PiPDisabler.Patches
                     {
                         FovController.TrackAppliedFov(zoomedFov);
                         FreelookTracker.CacheAppliedFov(zoomedFov);
-                        cameraClass.SetFov(zoomedFov, duration, false);
+                        targetFov = zoomedFov; force = false;
+                        return true;
                     }
-                    return;
+                    return false;
                 }
             }
 
@@ -95,7 +81,7 @@ namespace PiPDisabler.Patches
                 ScopeLifecycle.IsScoped &&
                 !ScopeLifecycle.IsModBypassedForCurrentScope &&
                 isAdsOptic)
-                return;
+                return false;
 
             // After scope exit, RestoreFov protects the ADS transition FOV. Once ADS
             // ends, EFT's normal base-FOV write must be allowed through immediately.
@@ -109,11 +95,11 @@ namespace PiPDisabler.Patches
                 {
                     float restoreFov = ScopeLifecycle.PostExitRestoreFov;
                     if (Mathf.Abs(targetFov - restoreFov) > FovController.FovChangeThreshold)
-                        return;
+                        return false;
                 }
             }
 
-            cameraClass.SetFov(targetFov, duration, force);
+            return true;
         }
 
         private static class FovOverrideContext

@@ -1144,7 +1144,7 @@ namespace PiPDisabler
             {
                 // Prefer the optic's own ScopeData (vanilla assigns it in OpticSight.Awake) so a
                 // sibling mode's data under the same scope root can't be picked up by mistake.
-                ScopeData scopeData = os.ScopeData;
+                ScopeData scopeData = OpticCompat.ScopeDataOf(os);
                 if (scopeData == null)
                     scopeData = os.GetComponentInParent<ScopeData>();
                 if (scopeData == null)

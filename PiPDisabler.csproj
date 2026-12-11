@@ -1,114 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
-	<PropertyGroup>
-		<TargetFramework>net472</TargetFramework>
-		<LangVersion>latest</LangVersion>
-		<Nullable>disable</Nullable>
-		<AssemblyName>PiP-Disabler</AssemblyName>
-		<Version>3.8.1</Version>
-		<RootNamespace>PiP-Disabler</RootNamespace>
-		<GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-		<ModName>$(AssemblyName)</ModName>
-		<!-- SPT install root. Original layout (project two folders inside the SPT folder) still works;
-		     otherwise defaults to E:\SPT 4.1. Override with: dotnet build -p:SPTPath="D:\Your SPT" -->
-		<SPTPath Condition="'$(SPTPath)' == '' And Exists('$(MSBuildProjectDirectory)\..\..\EscapeFromTarkov_Data')">$(MSBuildProjectDirectory)\..\..</SPTPath>
-		<SPTPath Condition="'$(SPTPath)' == ''">E:\SPT 4.1</SPTPath>
-		<PackageStagingDir>$(ProjectDir)build\package</PackageStagingDir>
-		<PackagePluginDir>$(PackageStagingDir)\BepInEx\plugins\$(ModName)</PackagePluginDir>
-		<ReleaseDir>$(ProjectDir)Releases</ReleaseDir>
-		<ReleaseZip>$(ReleaseDir)\$(ModName).zip</ReleaseZip>
-	</PropertyGroup>
-	<ItemGroup>
-	  <Compile Remove="build\**" />
-	  <Compile Remove="images\**" />
-	  <Compile Remove="Releases\**" />
-	  <EmbeddedResource Remove="build\**" />
-	  <EmbeddedResource Remove="images\**" />
-	  <EmbeddedResource Remove="Releases\**" />
-	  <None Remove="build\**" />
-	  <None Remove="images\**" />
-	  <None Remove="Releases\**" />
-	</ItemGroup>
+
+  <Import Project="Spt50\Spt50.Client.props" />
+
+  <PropertyGroup>
+    <AssemblyName>PiP-Disabler</AssemblyName>
+    <RootNamespace>PiP-Disabler</RootNamespace>
+    <Product>PiP Disabler</Product>
+    <Version>4.0.0</Version>
+    <Nullable>disable</Nullable>
+    <PluginDir>BepInEx\plugins\PiP-Disabler</PluginDir>
+  </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="BepInEx">
-      <HintPath>$(SPTPath)\BepInEx\core\BepInEx.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="0Harmony">
-      <HintPath>$(SPTPath)\BepInEx\core\0Harmony.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-
-    <!-- SPT ModulePatch -->
-    <Reference Include="spt-reflection">
-      <HintPath>$(SPTPath)\BepInEx\plugins\spt\spt-reflection.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-
-    <!-- EFT + Unity -->
-    <Reference Include="Assembly-CSharp">
-      <HintPath>$(SPTPath)\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-	  <Reference Include="Unity.Postprocessing.Runtime">
-		  <HintPath>$(SPTPath)\EscapeFromTarkov_Data\Managed\Unity.Postprocessing.Runtime.dll</HintPath>
-		  <Private>False</Private>
-	  </Reference>
-    <Reference Include="Comfort">
-      <HintPath>$(SPTPath)\EscapeFromTarkov_Data\Managed\Comfort.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-	<Reference Include="UnityEngine.PhysicsModule">
-		  <HintPath>$(SPTPath)\EscapeFromTarkov_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
-		  <Private>False</Private>
-	</Reference>
-    <Reference Include="UnityEngine">
-      <HintPath>$(SPTPath)\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>$(SPTPath)\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="UnityEngine.AssetBundleModule">
-      <HintPath>$(SPTPath)\EscapeFromTarkov_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="UnityEngine.IMGUIModule">
-      <HintPath>$(SPTPath)\EscapeFromTarkov_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="UnityEngine.InputLegacyModule">
-      <HintPath>$(SPTPath)\EscapeFromTarkov_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Newtonsoft.Json">
-      <HintPath>$(SPTPath)\BepInEx\core\Newtonsoft.Json.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <Compile Remove="build\**;images\**;Releases\**;release\**;bin\**;obj\**" />
+    <None Remove="build\**;images\**;Releases\**;release\**" />
+    <PluginFile Include="locales\*.json" Dir="locales" />
+    <PluginFile Include="custom_mesh_surgery_settings.json" Condition="Exists('custom_mesh_surgery_settings.json')" />
+    <PluginFile Include="Resources\Shaders\pipdisabler_reticle_shaders.bundle;Resources\Shaders\pipdisabler_effect_shaders.bundle" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- Translation files (locales/<game language code>.json), copied next to the DLL -->
-    <LocaleFiles Include="$(ProjectDir)locales\*.json" />
-  </ItemGroup>
-
-	<Target Name="PostBuild" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
-	<!-- Build/package only. Installation is explicit after game/server shutdown and backup. -->
-
-	<RemoveDir Directories="$(PackageStagingDir)" Condition="Exists('$(PackageStagingDir)')" />
-	<MakeDir Directories="$(PackagePluginDir)" />
-	<Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PackagePluginDir)" />
-	<Copy SourceFiles="@(LocaleFiles)" DestinationFolder="$(PackagePluginDir)\locales" />
-	<Copy SourceFiles="$(ProjectDir)custom_mesh_surgery_settings.json" DestinationFolder="$(PackagePluginDir)" Condition="Exists('$(ProjectDir)custom_mesh_surgery_settings.json')" />
-	<Copy SourceFiles="$(ProjectDir)Resources\Shaders\pipdisabler_reticle_shaders.bundle" DestinationFolder="$(PackagePluginDir)" Condition="Exists('$(ProjectDir)Resources\Shaders\pipdisabler_reticle_shaders.bundle')" />
-	<Copy SourceFiles="$(ProjectDir)Resources\Shaders\pipdisabler_effect_shaders.bundle" DestinationFolder="$(PackagePluginDir)" Condition="Exists('$(ProjectDir)Resources\Shaders\pipdisabler_effect_shaders.bundle')" />
-
-	<MakeDir Directories="$(ReleaseDir)" />
-	<Delete Files="$(ReleaseZip)" Condition="Exists('$(ReleaseZip)')" />
-
-	<Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;Compress-Archive -Path '$(PackageStagingDir)\*' -DestinationPath '$(ReleaseZip)' -Force&quot;" />
-</Target>
 </Project>
-

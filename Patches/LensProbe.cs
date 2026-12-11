@@ -148,7 +148,7 @@ namespace PiPDisabler
                         if (!h.Any)
                         {
                             if (f <= 1f) none++;
-                            log.LogInfo($"[Probe] {where,-9}: clear (nothing hit)");
+                            log.LogInfo($"[Probe] {where.PadRight(9)}: clear (nothing hit)");
                             continue;
                         }
                         var md = meshes[h.MeshIndex];
@@ -164,7 +164,7 @@ namespace PiPDisabler
                         string behind = h2.Any
                             ? $" | behind: '{meshes[h2.MeshIndex].Go}' {(h2.Front ? "FRONT" : "back")} {h2.Axial * 1000f:+0;-0}mm"
                             : " | behind: clear";
-                        log.LogInfo($"[Probe] {where,-9}: hit '{md.Go}' mesh='{md.Mesh}' {(h.Front ? "FRONT face" : "back face")} " +
+                        log.LogInfo($"[Probe] {where.PadRight(9)}: hit '{md.Go}' mesh='{md.Mesh}' {(h.Front ? "FRONT face" : "back face")} " +
                                     $"at {(cam.nearClipPlane + h.Dist) * 1000f:F0}mm from camera, {h.Axial * 1000f:+0;-0}mm from lens plane, {md.Material}{behind}");
                     }
                 }

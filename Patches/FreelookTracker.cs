@@ -5,7 +5,7 @@ using System.Reflection.Emit;
 using EFT;
 using EFT.CameraControl;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace PiPDisabler
@@ -189,10 +189,11 @@ namespace PiPDisabler
         /// The signature matches CameraClass.SetFov(float, float, bool) exactly
         /// so the transpiler can do a simple callvirt→call swap.
         /// </summary>
-        public static void LookSetFovInterceptor(CameraManager cameraClass, float targetFov, float duration, bool force)
+        // Set while Player.Look runs (the camera manager's SetFov prefix asks LookSetFovInterceptor then).
+        internal static int LookDepth;
+
+        public static void LookSetFovInterceptor(ref float targetFov)
         {
-            if (cameraClass == null)
-                return;
 
             // Only intervene when:
             //  - Mod is on and zoom is enabled
@@ -221,8 +222,6 @@ namespace PiPDisabler
                     targetFov = fovToRestore;
                 }
             }
-
-            cameraClass.SetFov(targetFov, duration, force);
         }
 
         // ===== Reader =====
@@ -258,29 +257,12 @@ namespace PiPDisabler
             protected override MethodBase GetTargetMethod()
                 => AccessTools.Method(typeof(Player), nameof(Player.Look));
 
-            [PatchTranspiler]
-            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-            {
-                var setFov = AccessTools.Method(typeof(CameraManager), nameof(CameraManager.SetFov));
-                var replacement = AccessTools.Method(typeof(FreelookTracker),
-                    nameof(FreelookTracker.LookSetFovInterceptor));
+            // Marks the span of Player.Look; the SetFov calls inside it are handled by SetFovScope.
+            [PatchPrefix]
+            private static void Prefix() => FreelookTracker.LookDepth++;
 
-                int replaced = 0;
-                foreach (var code in instructions)
-                {
-                    if (code.opcode == OpCodes.Callvirt && Equals(code.operand, setFov))
-                    {
-                        yield return new CodeInstruction(OpCodes.Call, replacement);
-                        replaced++;
-                        continue;
-                    }
-
-                    yield return code;
-                }
-
-                PiPDisablerPlugin.DebugLogInfo(
-                    $"[PlayerLookPatch] Transpiler: replaced {replaced} SetFov callsite(s)");
-            }
+            [PatchFinalizer]
+            private static void Finalizer() { if (FreelookTracker.LookDepth > 0) FreelookTracker.LookDepth--; }
         }
     }
 }

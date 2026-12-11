@@ -296,7 +296,7 @@ namespace PiPDisabler
 
             if (!_preCullRegistered)
             {
-                Camera.onPreCull += OnPreCullCallback;
+                OpticCompat.CamHooks.AddPreCull(OnPreCullCallback);
                 _preCullRegistered = true;
             }
 
@@ -308,11 +308,11 @@ namespace PiPDisabler
         {
             if (_preCullRegistered)
             {
-                Camera.onPreCull -= OnPreCullCallback;
+                OpticCompat.CamHooks.RemovePreCull(OnPreCullCallback);
                 _preCullRegistered = false;
             }
 
-            Camera.onPreCull += OnPreCullCallback;
+            OpticCompat.CamHooks.AddPreCull(OnPreCullCallback);
             _preCullRegistered = true;
         }
 
@@ -336,7 +336,7 @@ namespace PiPDisabler
 
             if (!_preCullRegistered)
             {
-                Camera.onPreCull += OnPreCullCallback;
+                OpticCompat.CamHooks.AddPreCull(OnPreCullCallback);
                 _preCullRegistered = true;
             }
 
@@ -348,7 +348,7 @@ namespace PiPDisabler
         {
             if (_preCullRegistered)
             {
-                Camera.onPreCull -= OnPreCullCallback;
+                OpticCompat.CamHooks.RemovePreCull(OnPreCullCallback);
                 _preCullRegistered = false;
             }
 
@@ -696,7 +696,7 @@ namespace PiPDisabler
             if (_effectsShaderBundle == null)
                 return null;
 
-            foreach (Shader bundledShader in _effectsShaderBundle.LoadAllAssets<Shader>())
+            foreach (Shader bundledShader in OpticCompat.Shaders(_effectsShaderBundle))
             {
                 if (bundledShader != null && bundledShader.name == OutsideBlurShaderName)
                     return bundledShader;

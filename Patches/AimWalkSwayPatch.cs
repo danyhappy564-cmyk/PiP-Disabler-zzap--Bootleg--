@@ -1,7 +1,7 @@
 using System.Reflection;
 using EFT.Animations;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace PiPDisabler.Patches

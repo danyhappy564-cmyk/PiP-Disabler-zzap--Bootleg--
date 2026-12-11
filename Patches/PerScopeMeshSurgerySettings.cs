@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+using System.Text.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -47,6 +47,9 @@ namespace PiPDisabler
 
     internal static class PerScopeMeshSurgerySettings
     {
+        // Plain C# files (fields, any letter case, numbers written as text accepted).
+        private static readonly JsonSerializerOptions JsonRead = new JsonSerializerOptions { IncludeFields = true, PropertyNameCaseInsensitive = true, NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+        private static readonly JsonSerializerOptions JsonWrite = new JsonSerializerOptions { IncludeFields = true, WriteIndented = true };
         private static ScopeMeshSurgerySettingsFile _file = new ScopeMeshSurgerySettingsFile();
         private static bool _loaded;
         private static string _activeScopeKey;
@@ -481,7 +484,7 @@ namespace PiPDisabler
             {
                 if (!File.Exists(path))
                     return null;
-                var parsed = JsonConvert.DeserializeObject<ScopeMeshSurgerySettingsFile>(File.ReadAllText(path));
+                var parsed = JsonSerializer.Deserialize<ScopeMeshSurgerySettingsFile>(File.ReadAllText(path), JsonRead);
                 return parsed != null && parsed.Entries != null ? parsed : null;
             }
             catch (Exception ex)
@@ -517,7 +520,7 @@ namespace PiPDisabler
 
                 string path = UserFilePath;
                 string tmp = path + ".tmp";
-                File.WriteAllText(tmp, JsonConvert.SerializeObject(user, Formatting.Indented));
+                File.WriteAllText(tmp, JsonSerializer.Serialize(user, JsonWrite));
                 if (File.Exists(path)) File.Delete(path);
                 File.Move(tmp, path);
             }

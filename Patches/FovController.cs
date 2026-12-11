@@ -391,7 +391,7 @@ namespace PiPDisabler
                 }
             }
 
-            ScopeSmoothCameraData cameraData = handler.CameraData ?? FindScopeSmoothCameraData(os);
+            ScopeSmoothCameraData cameraData = FindScopeSmoothCameraData(os);
             if (cameraData == null)
                 return false;
 

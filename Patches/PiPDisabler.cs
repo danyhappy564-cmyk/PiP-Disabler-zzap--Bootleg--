@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Collections.Generic;
 using EFT.CameraControl;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using System.Reflection.Emit;
 
@@ -150,9 +150,9 @@ namespace PiPDisabler
                 if (CameraManager.Exist && CameraManager.Instance != null)
                 {
                     var mgr = CameraManager.Instance.OpticCameraManager;
-                    mgr.CurrentOpticSight = null;
-                    mgr.OpticRetrice.SetOpticSight(null);
-                    mgr.OpticRetrice.Clear();
+                    OpticCompat.SetCurrent(mgr, null);
+
+
                 }
             }
             catch (Exception ex)
@@ -379,8 +379,29 @@ namespace PiPDisabler
             protected override MethodBase GetTargetMethod()
                 => AccessTools.Method(typeof(OpticComponentUpdater), "LateUpdate");
 
+            // The game's method has no IL to rewrite: instead of skipping its Camera.Render call, the optic
+            // camera draws nothing (culling mask 0) for the length of LateUpdate, then gets its mask back.
             [PatchPrefix]
-            private static bool Prefix(OpticComponentUpdater __instance)
+            private static bool Prefix(OpticComponentUpdater __instance, out int __state)
+            {
+                __state = int.MinValue;
+                if (__instance != null && !ShouldAllowVanillaPiP())
+                {
+                    var optic = __instance.GetComponent<Camera>();
+                    if (optic != null) { __state = optic.cullingMask; optic.cullingMask = 0; }
+                }
+                return Decide(__instance);
+            }
+
+            [PatchFinalizer]
+            private static void Finalizer(OpticComponentUpdater __instance, int __state)
+            {
+                if (__state == int.MinValue || __instance == null) return;
+                var optic = __instance.GetComponent<Camera>();
+                if (optic != null) optic.cullingMask = __state;
+            }
+
+            private static bool Decide(OpticComponentUpdater __instance)
             {
                 if (!Settings.ModEnabled.Value) return true;
                 if (__instance == null) return true;
@@ -411,35 +432,6 @@ namespace PiPDisabler
                 ScopeLifecycle.ReapplyFov();
             }
 
-            [PatchTranspiler]
-            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-            {
-                var render = AccessTools.Method(typeof(Camera), nameof(Camera.Render));
-                var replacement = AccessTools.Method(
-                    typeof(OpticComponentUpdaterLateUpdate_DisablePiP),
-                    nameof(MaybeRender));
-
-                foreach (var code in instructions)
-                {
-                    if (code.opcode == OpCodes.Callvirt && Equals(code.operand, render))
-                    {
-                        yield return new CodeInstruction(OpCodes.Call, replacement);
-                        continue;
-                    }
-
-                    yield return code;
-                }
-            }
-
-            private static void MaybeRender(Camera cam)
-            {
-                if (cam == null) return;
-
-                if (ShouldAllowVanillaPiP())
-                {
-                    cam.Render();
-                }
-            }
         }
 
         internal sealed class OpticSightLensFade_NoPipPatch : ModulePatch

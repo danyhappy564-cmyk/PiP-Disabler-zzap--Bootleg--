@@ -34,18 +34,18 @@ namespace PiPDisabler
 
                 // Copy vertex buffer from GPU
                 int totalSize = verticesBuffer.stride * verticesBuffer.count;
-                byte[] data = new byte[totalSize];
-                verticesBuffer.GetData(data);
+                var data = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<byte>(totalSize); // the game fills it: a C# array would come back empty
+                verticesBuffer.GetData(data.Cast<Il2CppSystem.Array>());
                 meshCopy.SetVertexBufferParams(nonReadableMesh.vertexCount, nonReadableMesh.GetVertexAttributes());
-                meshCopy.SetVertexBufferData(data, 0, 0, totalSize);
+                meshCopy.SetVertexBufferData<byte>(data, 0, 0, totalSize);
 
                 // Copy index buffer from GPU
                 meshCopy.subMeshCount = nonReadableMesh.subMeshCount;
                 int tot = indexesBuffer.stride * indexesBuffer.count;
-                byte[] indexesData = new byte[tot];
-                indexesBuffer.GetData(indexesData);
+                var indexesData = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<byte>(tot); // the game fills it: a C# array would come back empty
+                indexesBuffer.GetData(indexesData.Cast<Il2CppSystem.Array>());
                 meshCopy.SetIndexBufferParams(indexesBuffer.count, nonReadableMesh.indexFormat);
-                meshCopy.SetIndexBufferData(indexesData, 0, 0, tot);
+                meshCopy.SetIndexBufferData<byte>(indexesData, 0, 0, tot);
 
                 // Restore submesh structure
                 uint currentIndexOffset = 0;
@@ -210,14 +210,14 @@ namespace PiPDisabler
             }
 
             mesh.Clear();
-            mesh.SetVertices(outVerts);
-            if (hasNormals)  mesh.SetNormals(outNorms);
-            if (hasTangents) mesh.SetTangents(outTangs);
-            if (hasUV)       mesh.SetUVs(0, outUVs);
+            mesh.vertices = outVerts.ToArray();
+            if (hasNormals)  mesh.normals = outNorms.ToArray();
+            if (hasTangents) mesh.tangents = outTangs.ToArray();
+            if (hasUV)       mesh.uv = outUVs.ToArray();
 
             mesh.subMeshCount = subMeshCount;
             for (int s = 0; s < subMeshCount; s++)
-                mesh.SetTriangles(outTris[s], s, true);
+                mesh.SetTriangles(outTris[s].ToArray(), s, true);
 
             mesh.RecalculateBounds();
             if (!hasNormals) mesh.RecalculateNormals();
@@ -402,14 +402,14 @@ namespace PiPDisabler
             if (triCount == 0) return false;
 
             mesh.Clear();
-            mesh.SetVertices(outVerts);
-            if (hasNormals)  mesh.SetNormals(outNorms);
-            if (hasTangents) mesh.SetTangents(outTangs);
-            if (hasUV)       mesh.SetUVs(0, outUVs);
+            mesh.vertices = outVerts.ToArray();
+            if (hasNormals)  mesh.normals = outNorms.ToArray();
+            if (hasTangents) mesh.tangents = outTangs.ToArray();
+            if (hasUV)       mesh.uv = outUVs.ToArray();
 
             mesh.subMeshCount = subMeshCount;
             for (int s = 0; s < subMeshCount; s++)
-                mesh.SetTriangles(outTris[s], s, true);
+                mesh.SetTriangles(outTris[s].ToArray(), s, true);
 
             mesh.RecalculateBounds();
             if (!hasNormals) mesh.RecalculateNormals();
@@ -759,13 +759,13 @@ namespace PiPDisabler
 
             mesh.Clear();
             if (outV.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
-            mesh.SetVertices(outV);
-            if (hasN) mesh.SetNormals(outN);
-            if (hasT) mesh.SetTangents(outT);
-            if (hasUV) mesh.SetUVs(0, outUV);
+            mesh.vertices = outV.ToArray();
+            if (hasN) mesh.normals = outN.ToArray();
+            if (hasT) mesh.tangents = outT.ToArray();
+            if (hasUV) mesh.uv = outUV.ToArray();
             mesh.subMeshCount = subCount;
             for (int s = 0; s < subCount; s++)
-                mesh.SetTriangles(outTris[s], s, true);
+                mesh.SetTriangles(outTris[s].ToArray(), s, true);
             mesh.RecalculateBounds();
             if (!hasN) mesh.RecalculateNormals();
             return true;

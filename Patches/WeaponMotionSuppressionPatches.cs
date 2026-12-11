@@ -3,7 +3,7 @@ using EFT;
 using EFT.Animations;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace PiPDisabler.Patches
 {

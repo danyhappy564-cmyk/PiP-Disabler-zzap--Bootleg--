@@ -1268,14 +1268,14 @@ namespace PiPDisabler
         {
             if (_renderHooked) return;
             _renderHooked = true;
-            Camera.onPreCull += OnPreCullAny;
+            OpticCompat.CamHooks.AddPreCull(OnPreCullAny);
         }
 
         internal static void UnhookRender()
         {
             if (!_renderHooked) return;
             _renderHooked = false;
-            Camera.onPreCull -= OnPreCullAny;
+            OpticCompat.CamHooks.RemovePreCull(OnPreCullAny);
         }
 
         /// <summary>Run once at the next render of the main camera (weapon as on screen).</summary>

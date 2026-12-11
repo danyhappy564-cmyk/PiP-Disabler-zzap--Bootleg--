@@ -4,7 +4,7 @@ using EFT;
 using EFT.CameraControl;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using System.Linq;
 
@@ -96,8 +96,8 @@ namespace PiPDisabler.Patches
                 int score = 0;
                 if (optic.isActiveAndEnabled) score += 100;
                 if (path.IndexOf("optic_camera", System.StringComparison.OrdinalIgnoreCase) >= 0) score += 50;
-                if (optic.CameraData != null) score += 10;
-                if (optic.ScopeData != null) score += 10;
+                if (OpticCompat.CameraDataOf(optic) != null) score += 10;
+                if (OpticCompat.ScopeDataOf(optic) != null) score += 10;
 
                 if (score > bestScore)
                 {

@@ -2,7 +2,7 @@ using EFT;
 using EFT.Animations;
 using GPUInstancer;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -26,8 +26,8 @@ namespace PiPDisabler.Patches
             if (_hooksEnabled)
                 return;
 
-            Camera.onPreCull += OnPreCull;
-            Camera.onPostRender += OnPostRender;
+            OpticCompat.CamHooks.AddPreCull(OnPreCull);
+            OpticCompat.CamHooks.AddPostRender(OnPostRender);
             _hooksEnabled = true;
         }
 
@@ -36,8 +36,8 @@ namespace PiPDisabler.Patches
             if (!_hooksEnabled)
                 return;
 
-            Camera.onPreCull -= OnPreCull;
-            Camera.onPostRender -= OnPostRender;
+            OpticCompat.CamHooks.RemovePreCull(OnPreCull);
+            OpticCompat.CamHooks.RemovePostRender(OnPostRender);
             RestoreTransform();
             _hooksEnabled = false;
         }
@@ -174,33 +174,31 @@ namespace PiPDisabler.Patches
         protected override MethodBase GetTargetMethod()
             => AccessTools.Method(typeof(GPUInstancerManager), nameof(GPUInstancerManager.Update));
 
-        [PatchTranspiler]
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        // The game's Update has no IL to rewrite: it marks whether this manager's motion vectors are off
+        // while it runs, and the static getter it reads (a real call, not inlined) answers from that.
+        internal static bool Suppress;
+
+        [PatchPrefix]
+        private static void Prefix(GPUInstancerManager __instance)
         {
-            var getter = AccessTools.PropertyGetter(
-                typeof(GPUInstancerManager),
-                nameof(GPUInstancerManager.bGenerateMotionVectors));
-            var replacement = AccessTools.Method(
-                typeof(GrassMotionVectorSuppressionPatch),
-                nameof(ShouldGenerateMotionVectors));
-
-            foreach (var code in instructions)
-            {
-                if (code.opcode == OpCodes.Call && Equals(code.operand, getter))
-                {
-                    yield return new CodeInstruction(OpCodes.Ldarg_0);
-                    yield return new CodeInstruction(OpCodes.Call, replacement);
-                    continue;
-                }
-
-                yield return code;
-            }
+            Suppress = false;
+            try { Suppress = VisualRecoilCompensationPatch.ShouldDisableGrassMotionVectors(__instance); }
+            catch { Suppress = false; }
         }
 
-        private static bool ShouldGenerateMotionVectors(GPUInstancerManager manager)
+        [PatchFinalizer]
+        private static void Finalizer() => Suppress = false;
+    }
+
+    internal sealed class GrassMotionVectorGetterPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+            => AccessTools.PropertyGetter(typeof(GPUInstancerManager), nameof(GPUInstancerManager.bGenerateMotionVectors));
+
+        [PatchPostfix]
+        private static void Postfix(ref bool __result)
         {
-            return !VisualRecoilCompensationPatch.ShouldDisableGrassMotionVectors(manager) &&
-                   GPUInstancerManager.bGenerateMotionVectors;
+            if (GrassMotionVectorSuppressionPatch.Suppress) __result = false;
         }
     }
 }

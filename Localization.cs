@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx.Configuration;
-using Newtonsoft.Json.Linq;
+
 using UnityEngine;
 
 namespace PiPDisabler
@@ -67,7 +67,7 @@ namespace PiPDisabler
         {
             get
             {
-                string dll = PiPDisablerPlugin.Instance?.Info?.Location;
+                string dll = typeof(PiPDisablerPlugin).Assembly.Location;
                 string dir = string.IsNullOrEmpty(dll) ? Path.Combine(BepInEx.Paths.PluginPath, "PiP-Disabler") : Path.GetDirectoryName(dll);
                 return Path.Combine(dir, "locales");
             }
@@ -121,21 +121,25 @@ namespace PiPDisabler
             if (!File.Exists(path)) return;
             try
             {
-                var root = JObject.Parse(File.ReadAllText(path));
+                // System.Text.Json: the game's Newtonsoft here works on game objects, not on plain text files.
+                using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+                var root = document.RootElement;
                 _settings = new Dictionary<string, Text>();
                 _messages = new Dictionary<string, string>();
-                if (root["settings"] is JObject s)
-                    foreach (var p in s.Properties())
-                        if (p.Value is JObject o)
+                static string Str(System.Text.Json.JsonElement o, string name)
+                    => o.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+                if (root.TryGetProperty("settings", out var s) && s.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    foreach (var p in s.EnumerateObject())
+                        if (p.Value.ValueKind == System.Text.Json.JsonValueKind.Object)
                             _settings[p.Name] = new Text
                             {
-                                Category = (string)o["category"],
-                                Name = (string)o["name"],
-                                Desc = (string)o["description"],
+                                Category = Str(p.Value, "category"),
+                                Name = Str(p.Value, "name"),
+                                Desc = Str(p.Value, "description"),
                             };
-                if (root["messages"] is JObject m)
-                    foreach (var p in m.Properties())
-                        _messages[p.Name] = (string)p.Value;
+                if (root.TryGetProperty("messages", out var m) && m.ValueKind == System.Text.Json.JsonValueKind.Object)
+                    foreach (var p in m.EnumerateObject())
+                        _messages[p.Name] = p.Value.ValueKind == System.Text.Json.JsonValueKind.String ? p.Value.GetString() : p.Value.ToString();
                 PiPDisablerPlugin.LogSource?.LogInfo($"Language file loaded: {path} ({_settings.Count} settings, {_messages.Count} messages)");
             }
             catch (Exception e)

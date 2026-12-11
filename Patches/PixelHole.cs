@@ -246,7 +246,7 @@ namespace PiPDisabler
         // drawn while the arm is hidden; a part with no deferred material at all is left as it is.
         private static bool AnyDeferred(Renderer r, Mesh mesh)
         {
-            r.GetSharedMaterials(_mats);
+            OpticCompat.SharedMaterials(r, _mats);
             int subs = Mathf.Min(_mats.Count, mesh.subMeshCount);
             for (int i = 0; i < subs; i++)
                 if (_mats[i] != null && DeferredPass(_mats[i]) >= 0) return true;
@@ -357,7 +357,7 @@ namespace PiPDisabler
                 }
                 moved++;
                 var mats = _mats;
-                r.GetSharedMaterials(mats);
+                OpticCompat.SharedMaterials(r, mats);
                 int subs = Mathf.Min(mats.Count, mesh.subMeshCount);
                 for (int i = 0; i < subs; i++)
                 {
@@ -409,7 +409,7 @@ namespace PiPDisabler
                 if (_mpb == null) _mpb = new MaterialPropertyBlock();
                 r.GetPropertyBlock(_mpb);
                 SetAmbient(_mpb, r);
-                r.GetSharedMaterials(_mats);
+                OpticCompat.SharedMaterials(r, _mats);
                 int subs = Mathf.Min(_mats.Count, drawMesh.subMeshCount);
                 for (int i = 0; i < subs; i++)
                 {
@@ -514,7 +514,7 @@ namespace PiPDisabler
                     sb.Append($" bounds c=({b.center.x:F2},{b.center.y:F2},{b.center.z:F2}) s=({b.size.x:F2},{b.size.y:F2},{b.size.z:F2}) cam=({c.transform.position.x:F2},{c.transform.position.y:F2},{c.transform.position.z:F2})");
                     Vector3 bs = c.WorldToScreenPoint(b.center);
                     sb.Append($" centreOnScreen=({bs.x:F0},{bs.y:F0},{bs.z:F2})");
-                    r.GetSharedMaterials(_mats);
+                    OpticCompat.SharedMaterials(r, _mats);
                     sb.Append(" mats=");
                     foreach (var m in _mats)
                         sb.Append(m == null ? "null" : $"{m.name}[{(m.shader != null ? m.shader.name : "?")} deferred={DeferredPass(m)}]").Append(';');

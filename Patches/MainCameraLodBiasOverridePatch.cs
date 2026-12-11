@@ -1,6 +1,6 @@
 using EFT.CameraControl;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using System.Reflection;
 using UnityEngine;
 
@@ -56,7 +56,7 @@ namespace PiPDisabler.Patches
             {
                 // 4.1: CameraManager exposes the controller as the public _cameraLodBiasController field.
                 if (CameraManager.Exist && CameraManager.Instance != null)
-                    _controller = CameraManager.Instance._cameraLodBiasController;
+                    _controller = OpticCompat.LodBias();
             }
             catch { }
 
