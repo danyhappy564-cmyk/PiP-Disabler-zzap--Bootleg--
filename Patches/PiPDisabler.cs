@@ -446,7 +446,13 @@ namespace PiPDisabler
         internal sealed class OpticSightLensFade_NoPipPatch : ModulePatch
         {
             protected override MethodBase GetTargetMethod()
+#if SPT5
+                // LensFade only sets the target state and calls ApplyLensSwitch (which starts the fade);
+                // the game folds LensFade into its callers, so block the fade where it starts.
+                => AccessTools.Method(typeof(OpticSight), nameof(OpticSight.ApplyLensSwitch));
+#else
                 => AccessTools.Method(typeof(OpticSight), nameof(OpticSight.LensFade));
+#endif
 
             [PatchPrefix]
             private static bool Prefix(OpticSight __instance)

@@ -41,14 +41,24 @@ namespace PiPDisabler.Patches
             SafeEnable<FireModeSwitchMovementPatch>();
             SafeEnable<MagnificationSwitchMovementContextPatch>();
             SafeEnable<ModToggleTriggerMovementPatch>();
+#if SPT5
+            // BetterSpring.ApplyVelocity(Vector3) is folded into its callers here and the velocity it adds cannot be told
+            // apart from the spring's own afterwards, so only the per-component overload is scaled on this build.
+            SafeEnable<SwayComponentVelocityFovScalingPatch>();
+            SafeEnable<SpringVectorAccelerationFovScalingPatch>(); // covers both AddAcceleration overloads here
+#else
             SafeEnable<SwayVectorVelocityFovScalingPatch>();
             SafeEnable<SwayComponentVelocityFovScalingPatch>();
             SafeEnable<SpringVectorAccelerationFovScalingPatch>();
             SafeEnable<SpringComponentAccelerationFovScalingPatch>();
+#endif
             SafeEnable<RecoilReturnToZeroPatch>();
             SafeEnable<AimWalkSwayWalkPatch>();
             SafeEnable<AimWalkSwayMotionPatch>();
+#if !SPT5
+            // The FarAimPlane getter is folded into its callers on this game build; the walk-sway part still applies.
             SafeEnable<AimHeadBobCameraPatch>();
+#endif
             FikaCompat.Enable();
             FOVFixCompat.Enable();
             DERPCompat.Enable();

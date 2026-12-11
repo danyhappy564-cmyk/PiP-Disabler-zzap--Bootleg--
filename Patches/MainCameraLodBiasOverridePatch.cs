@@ -72,6 +72,19 @@ namespace PiPDisabler.Patches
 
     internal sealed class MainCameraLodBiasSetByFovPatch : ModulePatch
     {
+#if SPT5
+        // SetBiasByFov is folded into its callers in this game build. The factor is applied in OnPreCull
+        // each frame, so pin it there while the override is active.
+        protected override MethodBase GetTargetMethod()
+            => AccessTools.Method(typeof(CameraLodBiasController), nameof(CameraLodBiasController.OnPreCull));
+
+        [PatchPrefix]
+        private static void Prefix(CameraLodBiasController __instance)
+        {
+            if (MainCameraLodBiasOverride.IsActiveFor(__instance))
+                __instance.LodBiasFactor = 1f;
+        }
+#else
         protected override MethodBase GetTargetMethod()
             => AccessTools.Method(typeof(CameraLodBiasController), nameof(CameraLodBiasController.SetBiasByFov));
 
@@ -84,5 +97,6 @@ namespace PiPDisabler.Patches
             __instance.LodBiasFactor = 1f;
             return false;
         }
+#endif
     }
 }
