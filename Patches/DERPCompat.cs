@@ -8,8 +8,13 @@ namespace PiPDisabler.Patches
     internal static class DERPCompat
     {
         private const string DERPFixPluginGuid = "com.Shibatsu.DynamicExternalResolution";
-        private const string HarmonyId = "com.fiodor.pipdisabler.derpcompat";
-        private static Harmony _harmony;
+        private sealed class SetResolutionAimPatch(MethodBase target) : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod() => target;
+
+            [PatchPrefix]
+            private static bool Prefix() => SetResolutionAimPrefix();
+        }
         public static void Enable()
         {
             if (!BepInEx.Unity.IL2CPP.IL2CPPChainloader.Instance.Plugins.ContainsKey(DERPFixPluginGuid))
@@ -22,12 +27,9 @@ namespace PiPDisabler.Patches
 
             var setResolutionAim = AccessTools.Method(patchesType, "SetResolutionAim");
 
-            var prefix = new HarmonyMethod(typeof(DERPCompat).GetMethod(
-                nameof(SetResolutionAimPrefix),
-                BindingFlags.NonPublic | BindingFlags.Static));
 
-            _harmony = new Harmony(HarmonyId);
-            _harmony.Patch(setResolutionAim, prefix: prefix);
+            // SPT 5.0: patches go through ModulePatch (mods that call Harmony directly get disabled, SPT0014)
+            new SetResolutionAimPatch(setResolutionAim).Enable();
 
             PiPDisablerPlugin.DebugLogInfo("[DERPCompat] Patched DynamicExternalResolution SetResolutionAim.");
 

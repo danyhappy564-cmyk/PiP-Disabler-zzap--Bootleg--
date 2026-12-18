@@ -7,7 +7,15 @@ namespace PiPDisabler.Patches
 {
     internal static class FikaCompat
     {
-        private static Harmony _harmony;
+        private static ZoomedOpticPatch _patch;
+
+        private sealed class ZoomedOpticPatch(MethodBase target) : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod() => target;
+
+            [PatchPrefix]
+            private static bool Prefix(ref bool __result) => IsZoomedOpticAimingPrefix(ref __result);
+        }
         private static bool _patched;
         public static void Enable()
         {
@@ -27,12 +35,10 @@ namespace PiPDisabler.Patches
                 var targetMethod = AccessTools.Method(worldToScreenType, "IsZoomedOpticAiming",
                     new[] { typeof(ProceduralWeaponAnimation) });
 
-                var prefix = new HarmonyMethod(
-                    typeof(FikaCompat).GetMethod(nameof(IsZoomedOpticAimingPrefix),
-                        BindingFlags.NonPublic | BindingFlags.Static));
 
-                _harmony = new Harmony("com.fiodor.pipdisabler.fikacompat");
-                _harmony.Patch(targetMethod, prefix: prefix);
+                // SPT 5.0: patches go through ModulePatch (mods that call Harmony directly get disabled, SPT0014)
+                _patch = new ZoomedOpticPatch(targetMethod);
+                _patch.Enable();
                 _patched = true;
 
                 PiPDisablerPlugin.DebugLogInfo(
@@ -62,11 +68,11 @@ namespace PiPDisabler.Patches
 
         public static void Disable()
         {
-            if (!_patched || _harmony == null) return;
+            if (!_patched || _patch == null) return;
 
             try
             {
-                _harmony.UnpatchSelf();
+                _patch.Disable();
                 _patched = false;
                 PiPDisablerPlugin.DebugLogInfo("[FikaCompat] Unpatched Fika compat.");
             }

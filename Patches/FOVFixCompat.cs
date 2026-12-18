@@ -1,12 +1,27 @@
 using BepInEx.Bootstrap;
 using HarmonyLib;
+using System.Reflection;
 
 namespace PiPDisabler.Patches
 {
     internal static class FOVFixCompat
     {
         private const string FOVFixPluginGuid = "com.fontaine.fovfix";
-        private const string HarmonyId = "com.fiodor.pipdisabler.fovfixcompat";
+        private sealed class SkipVoidPatch(MethodBase target) : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod() => target;
+
+            [PatchPrefix]
+            private static bool Prefix() => SkipVoidWhenPiPActive();
+        }
+
+        private sealed class SkipBoolPatch(MethodBase target) : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod() => target;
+
+            [PatchPrefix]
+            private static bool Prefix(ref bool __result) => SkipBoolPatchWhenPiPActive(ref __result);
+        }
 
         public static void Enable()
         {
@@ -16,12 +31,12 @@ namespace PiPDisabler.Patches
                 return;
             }
 
-            var h = new Harmony(HarmonyId);
-
+            // SPT 5.0: patches go through ModulePatch (mods that call Harmony directly get disabled, SPT0014)
             void Patch(string target, string prefix)
             {
                 var m = AccessTools.Method(target);
-                h.Patch(m, prefix: new HarmonyMethod(typeof(FOVFixCompat), prefix));
+                if (prefix == nameof(SkipVoidWhenPiPActive)) new SkipVoidPatch(m).Enable();
+                else new SkipBoolPatch(m).Enable();
             }
 
             Patch("FOVFix.FovController:ChangeMainCamFOV", nameof(SkipVoidWhenPiPActive));
