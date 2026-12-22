@@ -7,6 +7,8 @@
 
 **Currently for SPT 5.0**
 
+On SPT 4.1, use the [previous release (v3.8.1)](https://github.com/danyhappy564-cmyk/PiP-Disabler-zzap--Bootleg--/releases/tag/v3.8.1). Its source is on the [`4.1` branch](https://github.com/danyhappy564-cmyk/PiP-Disabler-zzap--Bootleg--/tree/refs/heads/4.1).
+
 ---
 
 ### ⚠️ IMPORTANT NOTICE / DISCLAIMER
