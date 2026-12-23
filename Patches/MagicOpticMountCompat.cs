@@ -119,9 +119,7 @@ namespace PiPDisabler.Patches
                 _pendingResync = null;
                 if (!ShouldBypass(os)) return;
 
-                var updater = CameraManager.Exist ? CameraManager.Instance?.OpticCameraManager?.Updater : null;
-                if (updater == null) return;
-                updater.CopyComponentFromOptic(os);
+                if (!CameraManager.Exist || !OpticCompat.CopyFromOptic(CameraManager.Instance?.OpticCameraManager, os)) return;
                 PiPDisablerPlugin.DebugLogInfo($"[MagicOpticMountCompat] Re-synced optic camera for '{os.name}' (device effect re-applied).");
             }
             catch (System.Exception ex)
@@ -133,6 +131,7 @@ namespace PiPDisabler.Patches
 
         private static bool IsSpecialOptic(OpticSight os)
         {
+            if (OpticCompat.HasThermal(os) || OpticCompat.HasNightVision(os)) return true;
             var data = OpticCompat.ScopeDataOf(os);
             if (data == null) return false;
             return (data.ThermalVisionData != null && data.ThermalVisionData.ThermalVision)

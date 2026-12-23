@@ -51,12 +51,15 @@ namespace PiPDisabler
         private static readonly HashSet<Renderer> _lodHidden = new HashSet<Renderer>();
         private static readonly Dictionary<Renderer, ShadowCastingMode> _moved = new Dictionary<Renderer, ShadowCastingMode>();
         private static readonly Dictionary<Material, int> _deferredPass = new Dictionary<Material, int>();
-        private static readonly Vector3[] _corners = new Vector3[8];
         private static readonly List<Material> _mats = new List<Material>(4);
         private static bool _failedThisSession;
         private static bool _loggedFrame;
         private static int _frameNo;
         private static string _handSetup = "";
+        // Last recorded frame, for the debug log: lens radius on screen (px), depth of the lens centre and of its
+        // nearest edge point in front of the camera (m), frames drawn and frames given up since TryBegin.
+        internal static float LastLensPx, LastLensDepth, LastEdgeDepth;
+        internal static int DrawnFrames, SkippedFrames;
 
         // Own arms, gloves and watch ("Pixel Hole Hides Hands"): hidden inside the lens circle like the scope
         // body. They are taken out of the normal pass with forceRenderingOff and drawn by our buffer instead
@@ -304,8 +307,11 @@ namespace PiPDisabler
             Vector3 camPos = c.transform.position;
             Vector3 fwd = c.transform.forward;
             float lensDepth = Vector3.Dot(p - camPos, fwd);
-            if (lensDepth <= c.nearClipPlane)
+            LastLensDepth = lensDepth;
+            float near = c.nearClipPlane;
+            if (lensDepth <= near)
             {
+                SkippedFrames++;
                 RestoreMoved();
                 return; // lens not in front of the camera (aim animation): nothing to hide
             }
@@ -316,25 +322,43 @@ namespace PiPDisabler
             // 0.9995 × far did not land on screen and the hole stayed black — the scope's inside showed).
             Vector3 u = Vector3.Cross(n, Mathf.Abs(Vector3.Dot(n, Vector3.up)) > 0.9f ? Vector3.right : Vector3.up).normalized;
             Vector3 v = Vector3.Cross(n, u);
-            Matrix4x4 vp = c.projectionMatrix * c.worldToCameraMatrix;
+            Matrix4x4 projection = c.projectionMatrix, view = c.worldToCameraMatrix;
+            var vp = new ScreenMap(projection * view, c.pixelRect, near);
             Vector2 sc = c.WorldToScreenPoint(p);
             JitterProbe.Hole(sc);
-            float rPx = 0f;
-            if (!ToNdc(vp, p, out _diskVerts[0])) { RestoreMoved(); return; }
+            float rPx = 0f, mapError = 0f;
+            if (!vp.ToNdc(p, out _diskVerts[0])) { RestoreMoved(); return; }
             for (int k = 0; k < RimSegments; k++)
             {
-                float a = k * (2f * Mathf.PI / RimSegments);
-                Vector3 q = p + (u * Mathf.Cos(a) + v * Mathf.Sin(a)) * _holeR;
-                if (Vector3.Dot(q - camPos, fwd) <= c.nearClipPlane || !ToNdc(vp, q, out _diskVerts[k + 1]))
+                Vector3 q = p + (u * RimCos[k] + v * RimSin[k]) * _holeR;
+                float edgeDepth = Vector3.Dot(q - camPos, fwd);
+                if (k == 0 || edgeDepth < LastEdgeDepth) LastEdgeDepth = edgeDepth;
+                if (edgeDepth <= near || !vp.ToNdc(q, out _diskVerts[k + 1]))
                 {
+                    SkippedFrames++;
                     RestoreMoved();
                     return;
                 }
-                Vector2 sq = c.WorldToScreenPoint(q);
-                rPx = Mathf.Max(rPx, (sq - sc).magnitude);
+                vp.ToScreen(q, out float qx, out float qy);
+                float ex = qx - sc.x, ey = qy - sc.y;
+                rPx = Math.Max(rPx, (float)Math.Sqrt(ex * ex + ey * ey));
+                if (!_loggedFrame)
+                {
+                    Vector3 sq = c.WorldToScreenPoint(q);
+                    mapError = Math.Max(mapError, Math.Max(Math.Abs(sq.x - qx), Math.Abs(sq.y - qy)));
+                }
             }
+#if SPT5
+            // the array is handed to the engine as it is; a managed one would be copied into a new engine array every frame
+            _diskEngineVerts ??= new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(_diskVerts.Length);
+            for (int k = 0; k < _diskVerts.Length; k++) _diskEngineVerts[k] = _diskVerts[k];
+            _disk.vertices = _diskEngineVerts;
+#else
             _disk.vertices = _diskVerts;
+#endif
             _disk.RecalculateBounds();
+            LastLensPx = rPx;
+            DrawnFrames++;
 
             // Parts whose screen box touches the lens circle are drawn by us (then hidden inside it).
             float reach = rPx * 1.05f + 4f;
@@ -342,7 +366,7 @@ namespace PiPDisabler
             foreach (var r in _candidates)
             {
                 bool use = r != null && r.enabled && !r.forceRenderingOff && r.gameObject.activeInHierarchy &&
-                           !_lodHidden.Contains(r) && !LodLock.IsNotDrawn(r) && Touches(c, r.bounds, sc, reach);
+                           !_lodHidden.Contains(r) && !LodLock.IsNotDrawn(r) && Touches(vp, r.bounds, sc, reach);
                 if (!use)
                 {
                     if (r != null && _moved.TryGetValue(r, out var old)) { r.shadowCastingMode = old; _moved.Remove(r); }
@@ -375,7 +399,7 @@ namespace PiPDisabler
             foreach (var r in _hands)
             {
                 bool use = hideHands && r != null && r.enabled && (!r.forceRenderingOff || _handsMoved.ContainsKey(r)) && r.gameObject.activeInHierarchy &&
-                           !_lodHidden.Contains(r) && Touches(c, r.bounds, sc, reach);
+                           !_lodHidden.Contains(r) && Touches(vp, r.bounds, sc, reach);
                 var mesh = use ? MeshOf(r) : null;
                 if (mesh == null || (!_handsMoved.ContainsKey(r) && !AnyDeferred(r, mesh)))
                 {
@@ -429,7 +453,7 @@ namespace PiPDisabler
             _cb.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.identity);
             _cb.DrawMesh(_disk, Matrix4x4.identity, _depthMat, 0, 0);
             if (_blackPass >= 0) _cb.DrawMesh(_disk, Matrix4x4.identity, _blackMat, 1, _blackPass);
-            _cb.SetViewProjectionMatrices(c.worldToCameraMatrix, c.projectionMatrix);
+            _cb.SetViewProjectionMatrices(view, projection);
 
             _frameNo++;
             if (_frameNo == 90 && _hands.Count > 0 && Settings.DebugLogging != null && Settings.DebugLogging.Value) LogHandDiag(c, sc, reach, rPx);
@@ -437,7 +461,7 @@ namespace PiPDisabler
             {
                 _loggedFrame = true;
                 PiPDisablerPlugin.LogSource.LogInfo(
-                    $"[PixelHole] First frame: lens {rPx:F0}px on screen, {moved} parts and {hands} hand parts cover it ({drawn} drawn by the mod, {forwardOnly} forward-only parts hidden while covering it), black surface shader: {_blackShader}");
+                    $"[PixelHole] First frame: lens {rPx:F0}px on screen (own projection off by {mapError:F3}px), {moved} parts and {hands} hand parts cover it ({drawn} drawn by the mod, {forwardOnly} forward-only parts hidden while covering it), black surface shader: {_blackShader}");
             }
         }
 
@@ -455,19 +479,25 @@ namespace PiPDisabler
                 _shIds = new int[ShNames.Length];
                 for (int i = 0; i < ShNames.Length; i++) _shIds[i] = Shader.PropertyToID(ShNames[i]);
             }
-            Vector3 pos = r.probeAnchor != null ? r.probeAnchor.position : r.bounds.center;
 #if SPT5
             // No light-probe interpolation or ambient probe in this game build: the flat ambient colour stands in (DC term only).
-            SphericalHarmonicsL2 sh = default; var ambient = RenderSettings.ambientLight; sh[0, 0] = ambient.r; sh[1, 0] = ambient.g; sh[2, 0] = ambient.b;
+            var ambient = RenderSettings.ambientLight;
+            for (int c = 0; c < 3; c++)
+            {
+                mpb.SetVector(_shIds[c], new Vector4(0f, 0f, 0f, c == 0 ? ambient.r : c == 1 ? ambient.g : ambient.b));
+                mpb.SetVector(_shIds[3 + c], new Vector4(0f, 0f, 0f, 0f));
+            }
+            mpb.SetVector(_shIds[6], new Vector4(0f, 0f, 0f, 1f));
 #else
+            Vector3 pos = r.probeAnchor != null ? r.probeAnchor.position : r.bounds.center;
             LightProbes.GetInterpolatedProbe(pos, r, out SphericalHarmonicsL2 sh);
-#endif
             for (int c = 0; c < 3; c++)
             {
                 mpb.SetVector(_shIds[c], new Vector4(sh[c, 3], sh[c, 1], sh[c, 2], sh[c, 0] - sh[c, 6]));
                 mpb.SetVector(_shIds[3 + c], new Vector4(sh[c, 4], sh[c, 5], sh[c, 6] * 3f, sh[c, 7]));
             }
             mpb.SetVector(_shIds[6], new Vector4(sh[0, 8], sh[1, 8], sh[2, 8], 1f));
+#endif
         }
 
         // Unity's deferred lights only light pixels whose stencil has the "non background" bit (128), which
@@ -515,7 +545,7 @@ namespace PiPDisabler
                     var mesh = MeshOf(r);
                     var b = r.bounds;
                     var smr = Spt50.Il2.As<SkinnedMeshRenderer>(r);
-                    sb.Append($" | '{r.name}' {r.GetIl2CppType().Name} enabled={r.enabled} active={r.gameObject.activeInHierarchy} forceOff={r.forceRenderingOff} isVisible={r.isVisible} layer={r.gameObject.layer} moved={_handsMoved.ContainsKey(r)} lodHidden={_lodHidden.Contains(r)} touches={Touches(c, b, sc, reach)} mesh={(mesh != null ? mesh.name + "/" + mesh.subMeshCount : "null")}");
+                    sb.Append($" | '{r.name}' {r.GetIl2CppType().Name} enabled={r.enabled} active={r.gameObject.activeInHierarchy} forceOff={r.forceRenderingOff} isVisible={r.isVisible} layer={r.gameObject.layer} moved={_handsMoved.ContainsKey(r)} lodHidden={_lodHidden.Contains(r)} touches={Touches(new ScreenMap(c.projectionMatrix * c.worldToCameraMatrix, c.pixelRect, c.nearClipPlane), b, sc, reach)} mesh={(mesh != null ? mesh.name + "/" + mesh.subMeshCount : "null")}");
                     if (smr != null) sb.Append($" rootBone={(smr.rootBone != null ? smr.rootBone.name : "null")} offscreen={smr.updateWhenOffscreen}");
                     sb.Append($" bounds c=({b.center.x:F2},{b.center.y:F2},{b.center.z:F2}) s=({b.size.x:F2},{b.size.y:F2},{b.size.z:F2}) cam=({c.transform.position.x:F2},{c.transform.position.y:F2},{c.transform.position.z:F2})");
                     Vector3 bs = c.WorldToScreenPoint(b.center);
@@ -533,32 +563,76 @@ namespace PiPDisabler
             }
         }
 
-        private static bool ToNdc(Matrix4x4 vp, Vector3 w, out Vector3 ndc)
+        private static readonly float[] RimCos = Rim(Math.Cos), RimSin = Rim(Math.Sin);
+#if SPT5
+        private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> _diskEngineVerts;
+#endif
+
+        private static float[] Rim(Func<double, double> f)
         {
-            Vector4 h = vp * new Vector4(w.x, w.y, w.z, 1f);
-            if (h.w <= 1e-5f) { ndc = default; return false; }
-            ndc = new Vector3(h.x / h.w, h.y / h.w, DiskNdcZ);
-            return true;
+            var values = new float[RimSegments];
+            for (int k = 0; k < RimSegments; k++) values[k] = (float)f(k * (2.0 * Math.PI / RimSegments));
+            return values;
+        }
+
+        /// <summary>
+        /// World point to screen, computed here: Camera.WorldToScreenPoint and nearClipPlane were asked eight times per weapon
+        /// part and frame, most of the memory the mod used while aiming (4.0.1: 7.8 MB a second, a collection every few seconds).
+        /// </summary>
+        private readonly struct ScreenMap
+        {
+            private readonly float _xx, _xy, _xz, _x1, _yx, _yy, _yz, _y1, _wx, _wy, _wz, _w1;
+            private readonly float _left, _bottom, _halfWidth, _halfHeight;
+            internal readonly float Near;
+
+            internal ScreenMap(Matrix4x4 m, Rect pixels, float near)
+            {
+                _xx = m.m00; _xy = m.m01; _xz = m.m02; _x1 = m.m03;
+                _yx = m.m10; _yy = m.m11; _yz = m.m12; _y1 = m.m13;
+                _wx = m.m30; _wy = m.m31; _wz = m.m32; _w1 = m.m33;
+                _left = pixels.x; _bottom = pixels.y;
+                _halfWidth = pixels.width * 0.5f; _halfHeight = pixels.height * 0.5f;
+                Near = near;
+            }
+
+            /// <summary>Distance in front of the camera (z of WorldToScreenPoint).</summary>
+            internal float Depth(float x, float y, float z) => _wx * x + _wy * y + _wz * z + _w1;
+
+            internal void ToScreen(float x, float y, float z, float depth, out float sx, out float sy)
+            {
+                sx = _left + ((_xx * x + _xy * y + _xz * z + _x1) / depth + 1f) * _halfWidth;
+                sy = _bottom + ((_yx * x + _yy * y + _yz * z + _y1) / depth + 1f) * _halfHeight;
+            }
+
+            internal void ToScreen(Vector3 p, out float sx, out float sy) => ToScreen(p.x, p.y, p.z, Depth(p.x, p.y, p.z), out sx, out sy);
+
+            internal bool ToNdc(Vector3 p, out Vector3 ndc)
+            {
+                float w = Depth(p.x, p.y, p.z);
+                if (w <= 1e-5f) { ndc = default; return false; }
+                ndc = new Vector3((_xx * p.x + _xy * p.y + _xz * p.z + _x1) / w, (_yx * p.x + _yy * p.y + _yz * p.z + _y1) / w, DiskNdcZ);
+                return true;
+            }
         }
 
         // Screen box of the world bounds touches the circle (centre sc, radius reach px)?
-        private static bool Touches(Camera c, Bounds b, Vector2 sc, float reach)
+        private static bool Touches(in ScreenMap map, Bounds b, Vector2 sc, float reach)
         {
-            Vector3 mn = b.min, mx = b.max;
-            _corners[0] = new Vector3(mn.x, mn.y, mn.z); _corners[1] = new Vector3(mx.x, mn.y, mn.z);
-            _corners[2] = new Vector3(mn.x, mx.y, mn.z); _corners[3] = new Vector3(mx.x, mx.y, mn.z);
-            _corners[4] = new Vector3(mn.x, mn.y, mx.z); _corners[5] = new Vector3(mx.x, mn.y, mx.z);
-            _corners[6] = new Vector3(mn.x, mx.y, mx.z); _corners[7] = new Vector3(mx.x, mx.y, mx.z);
+            Vector3 c = b.center, e = b.extents;
             float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
             for (int i = 0; i < 8; i++)
             {
-                Vector3 s = c.WorldToScreenPoint(_corners[i]);
-                if (s.z <= c.nearClipPlane) return true; // reaches behind the camera: be safe
-                x0 = Mathf.Min(x0, s.x); y0 = Mathf.Min(y0, s.y);
-                x1 = Mathf.Max(x1, s.x); y1 = Mathf.Max(y1, s.y);
+                float x = (i & 1) == 0 ? c.x - e.x : c.x + e.x, y = (i & 2) == 0 ? c.y - e.y : c.y + e.y, z = (i & 4) == 0 ? c.z - e.z : c.z + e.z;
+                float depth = map.Depth(x, y, z);
+                if (depth <= map.Near) return true; // reaches behind the camera: be safe
+                map.ToScreen(x, y, z, depth, out float sx, out float sy);
+                if (sx < x0) x0 = sx;
+                if (sy < y0) y0 = sy;
+                if (sx > x1) x1 = sx;
+                if (sy > y1) y1 = sy;
             }
-            float dx = Mathf.Max(0f, Mathf.Max(x0 - sc.x, sc.x - x1));
-            float dy = Mathf.Max(0f, Mathf.Max(y0 - sc.y, sc.y - y1));
+            float dx = Math.Max(0f, Math.Max(x0 - sc.x, sc.x - x1));
+            float dy = Math.Max(0f, Math.Max(y0 - sc.y, sc.y - y1));
             return dx * dx + dy * dy < reach * reach;
         }
 

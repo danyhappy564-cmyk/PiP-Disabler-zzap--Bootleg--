@@ -47,6 +47,14 @@ The following scopes are automatically excluded (they use the game's original re
 
 Scopes whose zoom data is not initialized wait until it is ready. This prevents repeated `ScopeZoomHandler.method_2` errors during weapon transitions while preserving native zoom calculations for initialized scopes. The validity guard remains active when PiP replacement is disabled in F12.
 
+Changed in 4.0.1:
+
+- **Missing reticles fixed**: SPT 5.0 keeps reticle data in a new place, so reticles drawn from a mesh did not show up.
+- **High-power zoom fixed**: the game's own value replaced the mod's zoom the moment you aimed, leaving the view at 35 degrees.
+- **Night vision and thermal scopes are skipped again**: the mod recognizes them on SPT 5.0 and leaves them to the game.
+- **The reticle follows weapon sway again**: the scope's direction is now read from the new SPT 5.0 scope camera.
+- **Fewer small stutters while aiming**: the mod uses less memory while you aim.
+
 Changed in 4.0.0:
 
 - **Ported to SPT 5.0**: features, F12 settings, and per-scope values (`user-data`) are the same as 3.8.1.
@@ -111,9 +119,9 @@ dotnet build -c Release
 ```
 
 - Game references come from the SPT NuGet packages, so no game installation is needed to build (.NET SDK 10 required).
-- Release builds create `bin\Release\PiP-Disabler.dll` and `release\PiP-Disabler-4.0.0.zip`. They never copy files into the game automatically.
+- Release builds create `bin\Release\PiP-Disabler.dll` and `release\PiP-Disabler-4.0.1.zip`. They never copy files into the game automatically.
 - Stop the game/server and back up existing files before manually installing the required output. User scope settings remain in `BepInEx\plugins\PiP-Disabler\user-data\scope-settings.json`.
-- The file version is 4.0.0.0 and the F12 plugin version is 4.0.0.
+- The file version is 4.0.1.0 and the F12 plugin version is 4.0.1.
 
 ## How to report bugs
 

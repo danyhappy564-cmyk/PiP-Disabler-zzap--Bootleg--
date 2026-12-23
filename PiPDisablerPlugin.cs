@@ -17,7 +17,7 @@ namespace PiPDisabler
 
     public sealed class PiPDisablerPlugin : BasePlugin
     {
-        public const string PluginVersion = "4.0.0";
+        public const string PluginVersion = "4.0.1";
 
         public static ManualLogSource LogSource;
         internal static PiPDisablerPlugin Instance;

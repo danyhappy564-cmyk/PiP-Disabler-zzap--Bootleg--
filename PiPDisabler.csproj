@@ -6,17 +6,29 @@
     <AssemblyName>PiP-Disabler</AssemblyName>
     <RootNamespace>PiP-Disabler</RootNamespace>
     <Product>PiP Disabler</Product>
-    <Version>4.0.0</Version>
+    <Version>4.0.1</Version>
     <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PluginDir>BepInEx\plugins\PiP-Disabler</PluginDir>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="build\**;images\**;Releases\**;release\**;bin\**;obj\**" />
-    <None Remove="build\**;images\**;Releases\**;release\**" />
+    <Compile Remove="tools50\**;build\**;images\**;Releases\**;release\**;bin\**;obj\**" />
+    <None Remove="tools50\**;build\**;images\**;Releases\**;release\**" />
     <PluginFile Include="locales\*.json" Dir="locales" />
     <PluginFile Include="custom_mesh_surgery_settings.json" Condition="Exists('custom_mesh_surgery_settings.json')" />
     <PluginFile Include="Resources\Shaders\pipdisabler_reticle_shaders.bundle;Resources\Shaders\pipdisabler_effect_shaders.bundle" />
   </ItemGroup>
+
+  <!-- Simple Unity math stays in C# instead of going into the game (tools50/FastMathWeaver): less garbage in the game's heap while aiming. -->
+  <Target Name="FastMathWeave" AfterTargets="Build" BeforeTargets="Spt50Package">
+    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)/tools50/FastMathWeaver/FastMathWeaver.csproj&quot; -c Release -nologo -v q" StandardOutputImportance="low" />
+    <Copy SourceFiles="@(IntermediateAssembly->'%(FullPath)')" DestinationFiles="$(TargetPath)" />
+    <ItemGroup>
+      <WeaveReferenceFolder Include="@(ReferencePath->'%(RootDir)%(Directory)'->Distinct())" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)weave-folders.txt" Lines="@(WeaveReferenceFolder)" Overwrite="true" />
+    <Exec Command="dotnet &quot;$(MSBuildProjectDirectory)/tools50/FastMathWeaver/bin/Release/net10.0/FastMathWeaver.dll&quot; &quot;$(TargetPath)&quot; &quot;$(IntermediateOutputPath)weave-folders.txt&quot;" StandardOutputImportance="high" />
+  </Target>
 
 </Project>

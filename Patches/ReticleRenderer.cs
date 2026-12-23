@@ -50,7 +50,7 @@ namespace PiPDisabler
         private static Mesh         _reticleMesh;
         private static Texture      _savedMarkTex;
         private static Texture      _savedMaskTex;
-        private static ScopeReticle _savedScopeReticle;
+        private static OpticCompat.MeshReticle _savedScopeReticle;
         private static Material     _meshReticleMat;
         private static ReticleSource _reticleSource = ReticleSource.None;
         private static float        _meshReticleBoundsScale = 1f;
@@ -127,7 +127,7 @@ namespace PiPDisabler
         // ── Public API ───────────────────────────────────────────────────────
 
         /// <summary>
-        /// Extract reticle data from ScopeData first, then lens mark textures.
+        /// Extract the optic's mesh reticle first, then lens mark textures.
         /// MUST be called BEFORE LensTransparency replaces the mesh.
         /// </summary>
         public static void ExtractReticle(OpticSight os)
@@ -141,8 +141,8 @@ namespace PiPDisabler
 
             try
             {
-                ScopeReticle scopeReticle = OpticCompat.ScopeDataOf(os) != null ? OpticCompat.ScopeDataOf(os).Reticle : null;
-                if (scopeReticle != null && scopeReticle.Mesh != null && scopeReticle.Material != null)
+                var scopeReticle = OpticCompat.MeshReticleOf(os);
+                if (scopeReticle != null)
                 {
                     _savedScopeReticle = scopeReticle;
                     _reticleSource = ReticleSource.Mesh;
@@ -205,7 +205,7 @@ namespace PiPDisabler
             try
             {
                 _opticTransform = os.transform;
-                _scopeDataTransform = OpticCompat.ScopeDataOf(os) != null ? OpticCompat.ScopeDataOf(os).transform : null;
+                _scopeDataTransform = OpticCompat.PivotOf(os);
                 _zeroLocalValid = false;
                 _zeroAlignEngaged = false;
 
@@ -826,12 +826,13 @@ namespace PiPDisabler
             if (_alignmentActive && !FreelookTracker.IsFreelooking)
             {
                 // Primary source: optic camera transform kept in sync by EFT updater.
-                // Fallback: optic transform itself, so sway-follow remains active even
-                // if optic camera cache is temporarily unavailable.
+                // Fallback: the transform that camera is synced from, so sway-follow remains
+                // active even if optic camera cache is temporarily unavailable.
                 //
                 // Skipped during freelook: the player is looking around independently
                 // of the scope direction, so the camera must NOT be locked to the optic.
-                Transform swaySource = PiPDisabler.OpticCameraTransform ?? _opticTransform;
+                Transform swaySource = PiPDisabler.OpticCameraTransform;
+                if (swaySource == null) swaySource = _scopeDataTransform;
                 if (swaySource != null)
                 {
                     Quaternion eftRotation = cam.transform.rotation; // before the override (JitterProbe)

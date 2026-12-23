@@ -13,8 +13,23 @@ namespace PiPDisabler.Patches
     /// </summary>
     internal static class SetFovScope
     {
+        private static bool _own;
+
+        /// <summary>
+        /// The mod's own FOV change. Aiming starts inside OnAimOrPoseChanged, so without the mark the prefix below took
+        /// the mod's zoom for the game's call and dropped it: high-power scopes stayed at 35 degrees.
+        /// </summary>
+        internal static void Apply(float fov, float duration, bool force)
+        {
+            bool outer = _own;
+            _own = true;
+            try { CameraManager.Instance.SetFov(fov, duration, force); }
+            finally { _own = outer; }
+        }
+
         internal static bool Decide(ref float targetFov, float duration, ref bool force)
         {
+            if (_own) return true;
             try
             {
                 if (PWAMethod23Patch.InScope)

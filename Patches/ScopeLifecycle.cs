@@ -1142,6 +1142,14 @@ namespace PiPDisabler
 
             try
             {
+                bool nightVision = OpticCompat.HasNightVision(os), thermal = OpticCompat.HasThermal(os);
+                if (nightVision || thermal)
+                {
+                    PiPDisablerPlugin.DebugLogInfo(
+                        $"[ScopeLifecycle] Thermal/NV auto-bypass match: nightVision={nightVision} thermal={thermal}");
+                    return true;
+                }
+
                 // Prefer the optic's own ScopeData (vanilla assigns it in OpticSight.Awake) so a
                 // sibling mode's data under the same scope root can't be picked up by mistake.
                 ScopeData scopeData = OpticCompat.ScopeDataOf(os);
@@ -1476,7 +1484,7 @@ namespace PiPDisabler
                         return;
 
                     FovController.TrackAppliedFov(zoomedFov);
-                    CameraManager.Instance.SetFov(zoomedFov, duration, false);
+                    Patches.SetFovScope.Apply(zoomedFov, duration, false);
                     FreelookTracker.CacheAppliedFov(zoomedFov);
                     PiPDisablerPlugin.DebugLogInfo(
                         $"[ScopeLifecycle] ApplyFov: {zoomedFov:F1}° dur={duration:F2}s");
@@ -1495,7 +1503,7 @@ namespace PiPDisabler
                     }
                     zoomBaseFov = targetFov;
                     FovController.TrackAppliedFov(zoomBaseFov);
-                    CameraManager.Instance.SetFov(zoomBaseFov, duration, false);
+                    Patches.SetFovScope.Apply(zoomBaseFov, duration, false);
                     FreelookTracker.CacheAppliedFov(zoomBaseFov);
                     PiPDisablerPlugin.DebugLogInfo(
                         $"[ScopeLifecycle] ApplyFov (restore baseline): {zoomBaseFov:F1}° dur={duration:F2}s");
@@ -1537,7 +1545,7 @@ namespace PiPDisabler
                     float suppressFor = Mathf.Max(duration, 0.05f) + 0.05f;
                     _postExitRestoreExpiry = Time.realtimeSinceStartup + suppressFor;
                     FovController.TrackAppliedFov(targetFov);
-                    cc.SetFov(targetFov, duration, true);
+                    Patches.SetFovScope.Apply(targetFov, duration, true);
                     PiPDisablerPlugin.DebugLogInfo(
                         $"[ScopeLifecycle] RestoreFov: {targetFov:F1}° dur={duration:F2}s suppress={suppressFor:F2}s");
                 }

@@ -54,8 +54,7 @@ namespace PiPDisabler.Patches
                 if (OpticCompat.CameraDataOf(opticSight) != null)
                 {
                     OpticCompat.SetOpticSight(manager, opticSight);
-                    if (manager.Updater != null)
-                        manager.Updater.CopyComponentFromOptic(opticSight);
+                    OpticCompat.CopyFromOptic(manager, opticSight);
                 }
 
                 global::PiPDisabler.PiPDisabler.ForceLensFade(opticSight, false);

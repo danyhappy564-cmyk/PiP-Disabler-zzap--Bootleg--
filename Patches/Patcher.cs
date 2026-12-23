@@ -28,6 +28,7 @@ namespace PiPDisabler.Patches
             SafeEnable<ScopeZoomReadinessPatch>();
             SafeEnable<ZoomSensitivityPatch>();
             SafeEnable<PiPDisabler.OpticComponentUpdaterLateUpdate_DisablePiP>();
+            SafeEnable<PiPDisabler.OpticCameraUpdaterRsLateUpdate_DisablePiP>();
             SafeEnable<PiPDisabler.OpticSightLensFade_NoPipPatch>();
             SafeEnable<PWAMethod23Patch>();
             SafeEnable<PlayerLookPatch>();

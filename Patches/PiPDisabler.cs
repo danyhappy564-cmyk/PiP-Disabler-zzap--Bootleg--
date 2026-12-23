@@ -224,6 +224,14 @@ namespace PiPDisabler
             catch { /* ignore */ }
         }
 
+        private static void Remember(Component updater)
+        {
+            OpticCameraTransform = updater.transform;
+            Debug_LastOpticCameraTransform = OpticCameraTransform;
+            Debug_LastOpticCameraSetBy = updater.name;
+            Debug_LastOpticCameraSetFrame = Time.frameCount;
+        }
+
         private static bool ShouldSuppressPiPDisableForCurrentOptic(OpticComponentUpdater updater)
         {
             if (ScopeLifecycle.IsModBypassedForCurrentScope)
@@ -373,10 +381,7 @@ namespace PiPDisabler
                 if (ShouldSuppressPiPDisableForCurrentOptic(__instance)) return;
 
                 // Cache the optic camera transform for ReticleRenderer camera alignment
-                OpticCameraTransform = __instance.transform;
-                Debug_LastOpticCameraTransform = OpticCameraTransform;
-                Debug_LastOpticCameraSetBy = __instance.name;
-                Debug_LastOpticCameraSetFrame = Time.frameCount;
+                Remember(__instance);
 
                 var cam = __instance.GetComponent<Camera>();
                 ForceDisable(cam);
@@ -416,10 +421,7 @@ namespace PiPDisabler
                 if (__instance == null) return true;
                 if (!ScopeLifecycle.ShouldSuppressVanillaPiPNow()) return true;
 
-                OpticCameraTransform = __instance.transform;
-                Debug_LastOpticCameraTransform = OpticCameraTransform;
-                Debug_LastOpticCameraSetBy = __instance.name;
-                Debug_LastOpticCameraSetFrame = Time.frameCount;
+                Remember(__instance);
 
                 if (!ShouldSuppressPiPDisableForCurrentOptic(__instance))
                 {
@@ -441,6 +443,30 @@ namespace PiPDisabler
                 ScopeLifecycle.ReapplyFov();
             }
 
+        }
+
+        // The render-stack twin of the patch above. The game runs this updater (OpticCameraManagerRs); the class
+        // the mod always patched belongs to the older camera manager and never updates there, so the optic
+        // camera's direction was never known. The camera itself is switched off by TickBaseOpticCamera.
+        internal sealed class OpticCameraUpdaterRsLateUpdate_DisablePiP : ModulePatch
+        {
+            protected override MethodBase GetTargetMethod()
+                => AccessTools.Method(typeof(OpticCameraUpdaterRs), nameof(OpticCameraUpdaterRs.LateUpdate));
+
+            [PatchPostfix]
+            private static void Postfix(OpticCameraUpdaterRs __instance)
+            {
+                if (!Settings.ModEnabled.Value) return;
+
+                if (ScopeLifecycle.ShouldSuppressVanillaPiPNow())
+                    Remember(__instance);
+
+                if (!ScopeLifecycle.IsScoped) return;
+                if (ScopeLifecycle.IsModBypassedForCurrentScope) return;
+                if (FreelookTracker.IsFreelooking) return;
+
+                ScopeLifecycle.ReapplyFov();
+            }
         }
 
         internal sealed class OpticSightLensFade_NoPipPatch : ModulePatch

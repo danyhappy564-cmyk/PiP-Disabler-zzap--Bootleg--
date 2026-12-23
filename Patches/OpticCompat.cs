@@ -14,6 +14,54 @@ namespace PiPDisabler
         internal static ScopeData ScopeDataOf(OpticSight os)
             => os == null ? null : os.GetComponentInChildren<ScopeData>(true);
 
+        // Where the scope looks, zero included: the game copies this transform to the optic camera every frame.
+        // That was the ScopeData object; the game's own scopes carry OpticSettings there now. Never use the
+        // OpticSight's own transform as a direction: its forward points at the sky.
+        internal static Transform PivotOf(OpticSight os)
+        {
+            if (os == null) return null;
+            var settings = os.OpticSettings;
+            if (settings != null) return settings.transform;
+            var data = ScopeDataOf(os);
+            return data == null ? null : data.transform;
+        }
+
+        // Mesh reticle of the optic. The game's own scopes keep it in the optic settings' aim module (no ScopeData
+        // component on them any more, so reading only that left every mesh reticle undrawn); scopes from other
+        // mods may still carry the old component.
+        internal static MeshReticle MeshReticleOf(OpticSight os)
+        {
+            if (os == null) return null;
+            var aim = os.OpticSettings == null ? null : os.OpticSettings.Aim;
+            if (aim != null && aim.Mesh != null)
+                return new MeshReticle { Mesh = aim.Mesh, Position = aim.Position, Rotation = aim.Rotation, Scale = aim.Scale };
+            var data = ScopeDataOf(os);
+            var old = data == null ? null : data.Reticle;
+            if (old == null || old.Mesh == null || old.Material == null) return null;
+            return new MeshReticle { Mesh = old.Mesh, Material = old.Material, Position = old.Position, Rotation = old.Rotation, Scale = old.Scale };
+        }
+
+        internal sealed class MeshReticle
+        {
+            internal Mesh Mesh;
+            internal Material Material; // null: the mesh's own vertex colours only
+            internal Vector3 Position, Rotation;
+            internal float Scale;
+        }
+
+        // Night vision / thermal switched on for this optic (the module exists on every scope, switched off).
+        internal static bool HasNightVision(OpticSight os)
+        {
+            var module = os == null || os.OpticSettings == null ? null : os.OpticSettings.NightVision;
+            return module != null && module.IsEnabled;
+        }
+
+        internal static bool HasThermal(OpticSight os)
+        {
+            var module = os == null || os.OpticSettings == null ? null : os.OpticSettings.ThermalVision;
+            return module != null && module.IsEnabled;
+        }
+
         // The camera settings of the optic (null for optics without their own camera).
         internal static IScopeCameraData CameraDataOf(OpticSight os)
         {
@@ -35,7 +83,26 @@ namespace PiPDisabler
         internal static void SetOpticSight(IOpticCameraManager manager, OpticSight os)
         {
             if (os == null) { SetCurrent(manager, null); return; }
+            var rs = Spt50.Il2.As<OpticCameraManagerRs>(manager);
+            if (rs != null) { rs.SetOpticSight(os, rs._isScreenMode); return; }
             Manager(manager)?.SetOpticSight(os);
+        }
+
+        // Hands the optic to the manager's camera updater. The render-stack manager has its own updater class and
+        // answers null for the interface's Updater.
+        internal static bool CopyFromOptic(IOpticCameraManager manager, OpticSight os)
+        {
+            var rs = Spt50.Il2.As<OpticCameraManagerRs>(manager);
+            if (rs != null)
+            {
+                if (rs._opticUpdater == null) return false;
+                rs._opticUpdater.CopyComponentFromOptic(os);
+                return true;
+            }
+            var updater = manager == null ? null : manager.Updater;
+            if (updater == null) return false;
+            updater.CopyComponentFromOptic(os);
+            return true;
         }
 
         // The camera manager's "optic enabled" step (renderer and LOD collection for the current sight).

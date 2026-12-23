@@ -157,7 +157,7 @@ namespace PiPDisabler
                 try
                 {
                     if (CameraManager.Exist && CameraManager.Instance != null)
-                        CameraManager.Instance.SetFov(fovToRestore,
+                        Patches.SetFovScope.Apply(fovToRestore,
                             Settings.FovAnimationDuration.Value, false);
                 }
                 catch { }
