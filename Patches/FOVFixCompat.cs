@@ -31,21 +31,41 @@ namespace PiPDisabler.Patches
                 return;
             }
 
-            // SPT 5.0: patches go through ModulePatch (mods that call Harmony directly get disabled, SPT0014)
-            void Patch(string target, string prefix)
+            // SPT 5.0: patches go through ModulePatch (mods that call Harmony directly get disabled, SPT0014).
+            // FOV Fix builds differ in hook names and return types. A hook that is missing is skipped: it must never stop this mod from loading.
+            void Patch(string type, params string[] names)
             {
-                var m = AccessTools.Method(target);
-                if (prefix == nameof(SkipVoidWhenPiPActive)) new SkipVoidPatch(m).Enable();
-                else new SkipBoolPatch(m).Enable();
+                var t = AccessTools.TypeByName("FOVFix." + type);
+                MethodInfo m = null;
+                foreach (var name in names)
+                {
+                    m = t?.GetMethod(name, AccessTools.allDeclared);
+                    if (m != null) break;
+                }
+
+                if (m == null)
+                {
+                    PiPDisablerPlugin.LogSource?.LogWarning($"[FOVFixCompat] FOVFix.{type} has no {string.Join("/", names)}, skipped");
+                    return;
+                }
+
+                try
+                {
+                    if (m.ReturnType == typeof(bool)) new SkipBoolPatch(m).Enable();
+                    else new SkipVoidPatch(m).Enable();
+                }
+                catch (System.Exception e)
+                {
+                    PiPDisablerPlugin.LogSource?.LogWarning($"[FOVFixCompat] FOVFix.{type}.{m.Name} not patched: {e.Message}");
+                }
             }
 
-            Patch("FOVFix.FovController:ChangeMainCamFOV", nameof(SkipVoidWhenPiPActive));
-            Patch("FOVFix.PwaWeaponParamsPatch:PatchPostfix", nameof(SkipVoidWhenPiPActive));
-            Patch("FOVFix.SetPlayerAimingPatch:PatchPostfix", nameof(SkipVoidWhenPiPActive));
-            Patch("FOVFix.FreeLookPatch:Prefix", nameof(SkipBoolPatchWhenPiPActive));
-            Patch("FOVFix.LerpCameraPatch:Prefix", nameof(SkipBoolPatchWhenPiPActive));
-            Patch("FOVFix.CalculateScaleValueByFovPatch:Prefix", nameof(SkipBoolPatchWhenPiPActive));
-
+            Patch("FovController", "ChangeMainCamFOV");
+            Patch("PwaWeaponParamsPatch", "PatchPostfix", "Postfix");
+            Patch("SetPlayerAimingPatch", "PatchPostfix", "Postfix");
+            Patch("FreeLookPatch", "Prefix", "PatchPrefix");
+            Patch("LerpCameraPatch", "Prefix", "PatchPrefix");
+            Patch("CalculateScaleValueByFovPatch", "Prefix", "PatchPrefix");
         }
 
         private static bool SkipVoidWhenPiPActive()

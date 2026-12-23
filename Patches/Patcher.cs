@@ -62,7 +62,8 @@ namespace PiPDisabler.Patches
 #endif
             FikaCompat.Enable();
             FOVFixCompat.Enable();
-            DERPCompat.Enable();
+            try { DERPCompat.Enable(); }
+            catch (Exception ex) { PiPDisablerPlugin.LogSource?.LogWarning("[DERPCompat] skipped: " + ex.Message); }
 
         }
 
