@@ -58,11 +58,10 @@ namespace PiPDisabler.Patches
                 !FreelookTracker.IsFreelooking &&
                 isAdsOptic)
             {
-                float zoomBaseFov = FovController.MagnificationBaselineFov;
                 float zoomedFov = FovController.ComputeZoomedFov();
                 bool smoothScopeFov = FovController.IsSmoothScopeFovActive();
 
-                if (zoomedFov >= 0.5f && (smoothScopeFov || zoomedFov <= zoomBaseFov))
+                if (FovController.TakesScopeFov(zoomedFov, smoothScopeFov))
                 {
                     if (FovController.HasFovChanged(zoomedFov))
                     {

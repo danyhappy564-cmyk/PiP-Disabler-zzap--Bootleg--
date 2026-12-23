@@ -68,6 +68,7 @@ namespace PiPDisabler
         public static ConfigEntry<bool> AutoCutShape;
         public static ConfigEntry<string> Language;
         public static ConfigEntry<bool> ReticleFollowsZoom;
+        public static ConfigEntry<float> LargestScopeSize;
         public static ConfigEntry<float> HoleOffAxisMargin;
 
         public static ConfigEntry<KeyCode> RecutHoleKey;
@@ -205,6 +206,11 @@ namespace PiPDisabler
                     "Eyepiece distance from the camera (at weapon scale 1) that every weapon is corrected to. Larger = the scope looks smaller on all weapons. Per-scope weapon scale still applies on top.",
                     new AcceptableValueRange<float>(80f, 400f),
                     new ConfigurationManagerAttributes { IsAdvanced = true })));
+            ConfigEntries.Add(LargestScopeSize = config.Bind("General", "Largest Scope Size", 0.8f,
+                new ConfigDescription(
+                    "How much of the screen height the eyepiece lens may take at most (0.8 = 80%). High magnification and extra zoom move the weapon away enough to stay under it. The weapon scale multipliers still apply on top. 1.5 = no limit.",
+                    new AcceptableValueRange<float>(0.4f, 1.5f),
+                    new ConfigurationManagerAttributes { IsAdvanced = false })));
             var languages = new List<string> { Localization.GameOption, Localization.EnglishOption };
             languages.AddRange(Localization.AvailableCodes());
             ConfigEntries.Add(Language = config.Bind("General", "Settings Language", Localization.GameOption,
@@ -251,8 +257,7 @@ namespace PiPDisabler
             // --- Zoom ---
             ConfigEntries.Add(BaselineFOV = config.Bind("General", "Baseline FOV", 35f,
                 new ConfigDescription(
-                    "What to use when calculating magnified FOV (if set to 50 then 2x will be 25°).\n" +
-                    "Be aware that 1x is always forced to 35° for stepped optics.",
+                    "Extra zoom for every scope: smaller = closer (35 = the scope's own magnification, 20 = 1.8 times as much). 1x stays 1x; the scope keeps its size on screen.",
                     new AcceptableValueRange<float>(20f, 35f),
                     new ConfigurationManagerAttributes { IsAdvanced = true })));
             ConfigEntries.Add(AutoCutShape = config.Bind("General", "Automatic Cut Shape", true,
@@ -489,7 +494,7 @@ namespace PiPDisabler
                     new ConfigurationManagerAttributes { IsAdvanced = false, ReadOnly = true, HideDefaultButton = true, CustomDrawer = DrawCurrentScopeStatus })));
             ConfigEntries.Add(CustomZoomMultiplier = config.Bind("Per scope settings", "Zoom Multiplier", 1f,
                 new ConfigDescription(
-                    "Extra zoom for the scope being aimed (1 = its own magnification, 2 = twice as much). Applied live and saved for that scope.",
+                    "Extra zoom for the scope being aimed (1 = its own magnification, 2 = twice as much). The scope keeps its size on screen. Applied live and saved for that scope.",
                     new AcceptableValueRange<float>(0.25f, 4f),
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
             ConfigEntries.Add(CustomCutWidthMultiplier = config.Bind("Per scope settings", "Cut Width Multiplier", 1f,
@@ -801,7 +806,7 @@ namespace PiPDisabler
             var live = new HashSet<ConfigEntryBase>
             {
                 ModEnabled, FovAnimationDuration, OutsideScopeBlurEnabled, NvgLensFocalBlurEnabled,
-                GlobalScopeScalingMultiplier, GlobalReticleScalingMultiplier
+                GlobalScopeScalingMultiplier, GlobalReticleScalingMultiplier, BaselineFOV, LargestScopeSize
             };
 
             // Per-scope values: applied live and auto-saved for the scope being aimed.

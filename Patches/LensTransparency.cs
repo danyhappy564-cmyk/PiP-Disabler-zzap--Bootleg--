@@ -110,7 +110,16 @@ namespace PiPDisabler
         private static float WorldRadius(Mesh mesh, Transform tf)
         {
             Vector3 ext = mesh.bounds.extents;
-            Vector3 sc = tf.lossyScale;
+            // Up to the weapon only: the hands above it are stretched along the view, and while the weapon still tilts
+            // into the aim that stretch leaks into lossyScale (the radius read then was up to 10% off).
+            Vector3 sc = tf.localScale;
+            Transform top = tf;
+            while (top.parent != null && !string.Equals(top.name, "weapon", System.StringComparison.OrdinalIgnoreCase))
+            {
+                top = top.parent;
+                sc = Vector3.Scale(sc, top.localScale);
+            }
+            if (top.parent == null) sc = tf.lossyScale; // not on a weapon
             float x = Mathf.Abs(ext.x * sc.x), y = Mathf.Abs(ext.y * sc.y), z = Mathf.Abs(ext.z * sc.z);
             // A lens is a thin disc: its radius is the larger of the two big extents.
             return Mathf.Max(x, Mathf.Max(y, z));

@@ -942,7 +942,7 @@ namespace PiPDisabler
         private static float ZoomReticleFactor()
         {
             if (Settings.ReticleFollowsZoom == null || !Settings.ReticleFollowsZoom.Value) return 1f;
-            float z = PerScopeMeshSurgerySettings.GetZoomMultiplier();
+            float z = FovController.ExtraZoom();
             return z > 0.01f ? z : 1f;
         }
 
@@ -1038,7 +1038,7 @@ namespace PiPDisabler
         float ndcSize = angularSize / referenceTanHalfFov;
         ndcSize *= PerScopeMeshSurgerySettings.GetGlobalReticleMultiplier();
         ndcSize *= ZoomReticleFactor();
-        ndcSize = Mathf.Clamp(ndcSize, 0.01f, 8f);
+        ndcSize = Mathf.Clamp(ndcSize, 0.01f, 100f); // 8 cut the reticle of wide-pattern scopes short under extra zoom
 
             Vector2 zeroClip = GetZeroClipOffset(cam);
             Vector3 pos = new Vector3(zeroClip.x, zeroClip.y, 0.5f);

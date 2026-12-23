@@ -28,7 +28,7 @@ On SPT 4.1, use the [previous release (v3.8.1)](https://github.com/danyhappy564-
 
 ## Changelog
 
-The full changelog (83 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (84 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). Per-release summaries: [Releases](../../releases).
 
 ## What this mod does
 
@@ -53,6 +53,8 @@ Changed in 4.0.1:
 - **High-power zoom fixed**: the game's own value replaced the mod's zoom the moment you aimed, leaving the view at 35 degrees.
 - **Night vision and thermal scopes are skipped again**: the mod recognizes them on SPT 5.0 and leaves them to the game.
 - **The reticle follows weapon sway again**: the scope's direction is now read from the new SPT 5.0 scope camera.
+- **Zoom settings fixed**: with extra zoom from `Zoom Multiplier` or `Baseline FOV`, the scope keeps its size on screen and only the view inside and the reticle get larger. 1x stays 1x with a lower `Baseline FOV`.
+- **Largest Scope Size** (default 0.8): the lens stops at a little over 80% of the screen height. 1.5 removes the limit.
 - **Fewer small stutters while aiming**: the mod uses less memory while you aim.
 
 Changed in 4.0.0:
@@ -92,10 +94,10 @@ New in 3.6:
 1. Open F12 (BepInEx Configuration Manager) **while aiming through that scope** → check its name/status under **지금 조준 중인 스코프 (Currently aimed scope)** at the top of `3. 스코프별 설정` (Per-scope settings).
    - If it says "원래 방식(PiP)으로 보는 중" (Using original PiP rendering), this mod is bypassed for that scope and the settings below have no effect.
 2. Adjust values while aiming to see changes **immediately, with automatic saving**:
-   - The scope body blocks the screen at high magnification → increase **총 크기 - 가장 높은 배율 (Gun size - highest magnification)** (default 1).
+   - The scope body blocks the screen at high magnification → lower **스코프 최대 크기 (Largest Scope Size)** for every scope, or for this one increase **총 크기 - 가장 높은 배율 (Gun size - highest magnification)** (default 1).
    - The inside of the scope body (cylinder) is visible in the lens → increase **몸통 구멍 - 깊이 (Body cutout - depth)**.
    - The reticle is too large or small → adjust **조준선 크기 (Reticle size)**.
-   - You want more or less zoom → adjust **확대 배수 (Zoom multiplier)** (1 = original, 2 = double). More zoom makes the body look larger too, so increase gun size as well.
+   - You want more or less zoom → adjust **확대 배수 (Zoom multiplier)** (1 = original, 2 = double). The scope keeps its size on screen.
    - For finer controls (cutout circle position/size, etc.), enable "고급 설정(Advanced settings)" at the top right of F12.
 3. To reset, bind `이 스코프 설정 초기화 키` (Reset this scope's settings key), then press it while aiming.
 4. Your values are saved in `BepInEx\plugins\PiP-Disabler\user-data\scope-settings.json`. They survive mod updates; backing up this file is enough.

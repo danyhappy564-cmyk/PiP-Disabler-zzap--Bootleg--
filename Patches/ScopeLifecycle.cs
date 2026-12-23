@@ -1472,7 +1472,7 @@ namespace PiPDisabler
                 float zoomedFov = FovController.ComputeZoomedFov();
                 bool smoothScopeFov = FovController.IsSmoothScopeFovActive();
 
-                if (zoomedFov >= 0.5f && (smoothScopeFov || zoomedFov < zoomBaseFov))
+                if (FovController.TakesScopeFov(zoomedFov, smoothScopeFov))
                 {
                     float duration = isTransition
                         ? Settings.FovAnimationDuration.Value

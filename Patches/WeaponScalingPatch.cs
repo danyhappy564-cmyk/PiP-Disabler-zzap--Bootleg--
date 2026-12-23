@@ -120,7 +120,49 @@ namespace PiPDisabler.Patches
             }
         }
 
+    /// <summary>
+    /// The set weapon scale, corrected for what the player sees: the lens keeps its size on screen when extra zoom (zoom
+    /// multiplier, Baseline FOV) narrows the view, and never gets bigger than "Largest Scope Size". The lens circle's radius
+    /// on screen is lens / (distance x tan(fov/2)) and the eyepiece's distance is scale x reference distance, so both
+    /// corrections are plain factors on the scale. Without them 20x-35x scopes and any extra zoom filled the whole screen.
+    /// </summary>
     private static float GetManualScale()
+    {
+        float scale = GetSetScale();
+        if (!CameraManager.Exist || CameraManager.Instance == null) return scale;
+
+        float half = Mathf.Tan(Mathf.Clamp(CameraManager.Instance.Fov, 0.1f, 120f) * Mathf.Deg2Rad * 0.5f);
+        float extra = FovController.ExtraZoom();
+        if (extra > 1f)
+            scale *= Mathf.Clamp(Mathf.Tan(FovController.MagnificationBaselineFov * Mathf.Deg2Rad * 0.5f) / half, 1f, extra); // grows with the zoom animation
+        else if (extra < 1f)
+            scale = Mathf.Max(scale * extra, Mathf.Min(scale, 0.6f)); // not closer than ~10 cm
+
+        float share = Settings.LargestScopeSize.Value;
+        float lens = GetLensRadius();
+        if (share >= 1.5f || lens <= 0f) return scale;
+        float reference = Mathf.Clamp(Settings.ReferenceEyeDistanceMm.Value, 50f, 600f) / 1000f;
+        float own = PerScopeMeshSurgerySettings.GetOwnWeaponScale(); // the player's own size choice stays on top of the limit
+        return Mathf.Max(scale, lens / (share * reference * half) * own);
+    }
+
+    private static OpticSight _lensOptic;
+    private static float _lensRadius, _lensCheckAt;
+
+    private static float GetLensRadius()
+    {
+        var os = ScopeLifecycle.ActiveOptic;
+        if (os == null) return 0f;
+        if (os == _lensOptic && (_lensRadius > 0f || Time.unscaledTime < _lensCheckAt)) return _lensRadius;
+        _lensOptic = os;
+        _lensCheckAt = Time.unscaledTime + 0.2f; // no lens mesh found: look again, not every frame
+        var root = ScopeHierarchy.FindScopeRoot(os.transform);
+        float r = root != null ? LensTransparency.GetEyepieceLensRadius(root) : 0f;
+        _lensRadius = r > 0.003f && r < 0.05f ? r : 0f;
+        return _lensRadius;
+    }
+
+    private static float GetSetScale()
     {
         if (!PerScopeMeshSurgerySettings.TryGetWeaponScale(out float minScale, out float maxScale))
             return Settings.ManualWeaponScale.Value * Settings.GlobalScopeScalingMultiplier.Value;
@@ -178,7 +220,8 @@ namespace PiPDisabler.Patches
             float currentFov = Mathf.Max(0.1f, CameraManager.Instance.Fov);
             float baseFovRad = FovController.MagnificationBaselineFov * Mathf.Deg2Rad;
             float currentFovRad = currentFov * Mathf.Deg2Rad;
-            return Mathf.Max(1f, Mathf.Tan(baseFovRad * 0.5f) / Mathf.Tan(currentFovRad * 0.5f));
+            // In the scope's own magnification: with a zoom multiplier of 2 a 3-20x scope at 3x was taken for 6x here.
+            return Mathf.Max(1f, Mathf.Tan(baseFovRad * 0.5f) / Mathf.Tan(currentFovRad * 0.5f) / FovController.ExtraZoom());
         }
 
         private static void LogScale(float scale)

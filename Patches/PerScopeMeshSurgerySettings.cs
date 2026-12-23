@@ -110,6 +110,14 @@ namespace PiPDisabler
             maxMagnificationScale = entry.WeaponScaleMaxMagnification * multiplier;
             return true;
         }
+        /// <summary>The player's own size choice: this scope's weapon scale multiplier when edited, else the global one.</summary>
+        internal static float GetOwnWeaponScale()
+        {
+            var entry = ActiveScopeOverride;
+            if (entry == null || entry.WeaponScaleMinMagnification <= 0f || entry.WeaponScaleMaxMagnification <= 0f)
+                return Settings.ManualWeaponScale.Value * Settings.GlobalScopeScalingMultiplier.Value;
+            return entry.WeaponScaleMultiplier > 0f && _userKeys.Contains(entry.ScopeKey) ? entry.WeaponScaleMultiplier : 1f;
+        }
         internal static float GetVignetteOpacity() => GetPositiveOrDefault(GetLiveVignetteValue(Settings.CustomVignetteOpacity.Value, ActiveScopeOverride?.VignetteOpacity ?? 0f), Settings.VignetteOpacity.Value);
         internal static float GetVignetteRadius() => GetPositiveOrDefault(GetLiveVignetteValue(Settings.CustomVignetteRadius.Value, ActiveScopeOverride?.VignetteRadius ?? 0f), Settings.VignetteRadius.Value);
         internal static float GetVignetteSoftness() => GetPositiveOrDefault(GetLiveVignetteValue(Settings.CustomVignetteSoftness.Value, ActiveScopeOverride?.VignetteSoftness ?? 0f), Settings.VignetteSoftness.Value);

@@ -23,22 +23,55 @@ namespace PiPDisabler
         private static float _lastAppliedFov;
         public const float FovChangeThreshold = 0.05f; // degrees
 
-        public static float MagnificationBaselineFov
+        /// <summary>
+        /// Vertical FOV of 1x. Fixed: the "Baseline FOV" setting and the per-scope zoom multiplier are extra zoom on top
+        /// (ExtraZoom), so every size that depends on the scope's own magnification is the same whatever they are set to.
+        /// (Until 4.0.1 the setting replaced this value: a 1-6x scope was already zoomed in at 1x, the weapon scale did not
+        /// follow, so the lens outgrew the screen, and the reticle no longer matched the target.)
+        /// </summary>
+        public const float MagnificationBaselineFov = 35f;
+        private const float MinCameraFov = 1f; // the game does not go narrower
+
+        private static float _extraZoom = 1f;
+        private static int _extraZoomFrame = -1;
+
+        /// <summary>
+        /// How much narrower the view is than the scope's own magnification asks for: per-scope zoom multiplier times the
+        /// "Baseline FOV" setting. The latter fades in between 1x and 2x, so 1x stays 1x. Limited to what the smallest camera
+        /// FOV allows, because the reticle and the weapon size follow this number.
+        /// </summary>
+        internal static float ExtraZoom()
         {
-            get
-            {
-                // Upstream 2.0 (2026-10-04): the magnification baseline stays fixed even with
-                // FOV Fix Behaviour on; that option only changes the 1x target (GetOneXTargetFov).
-                return Settings.BaselineFOV.Value;
-            }
+            int frame = Time.frameCount;
+            if (frame == _extraZoomFrame) return _extraZoom;
+
+            float magnification = Mathf.Max(1f, GetEffectiveMagnification());
+            float half = Mathf.Tan(MagnificationBaselineFov * Mathf.Deg2Rad * 0.5f);
+            float baseline = Mathf.Clamp(Settings.BaselineFOV.Value, 10f, MagnificationBaselineFov);
+            float everyScope = half / Mathf.Tan(baseline * Mathf.Deg2Rad * 0.5f);
+            float extra = PerScopeMeshSurgerySettings.GetZoomMultiplier() * Mathf.Lerp(1f, everyScope, magnification - 1f);
+            float most = half / magnification / Mathf.Tan(MinCameraFov * Mathf.Deg2Rad * 0.5f);
+            _extraZoom = Mathf.Min(extra, Mathf.Max(1f, most));
+            _extraZoomFrame = frame;
+            return _extraZoom;
         }
+
+        /// <summary>
+        /// The camera takes the scope's FOV: always for a magnified view and for a 1x view the player changed with the zoom
+        /// multiplier. Without the last two, a multiplier below 1 on a 1.5x sight (view wider than 35°) was ignored.
+        /// </summary>
+        internal static bool TakesScopeFov(float zoomedFov, bool smoothScopeFov)
+            => zoomedFov >= MinCameraFov
+               && (smoothScopeFov || zoomedFov < MagnificationBaselineFov
+                   || GetEffectiveMagnification() > 1.01f || Mathf.Abs(ExtraZoom() - 1f) > 0.001f);
 
         /// <summary>
         /// Returns true when <paramref name="newFov"/> differs from the last
         /// applied FOV by at least <see cref="FovChangeThreshold"/> degrees.
         /// </summary>
         public static bool HasFovChanged(float newFov)
-            => Mathf.Abs(newFov - _lastAppliedFov) >= FovChangeThreshold;
+            // At 35x the whole view is 1°: a fixed 0.05° step made the zoom jump by 5% there.
+            => Mathf.Abs(newFov - _lastAppliedFov) >= Mathf.Min(FovChangeThreshold, newFov * 0.004f);
 
         /// <summary>Records the most-recently applied FOV target.</summary>
         public static void TrackAppliedFov(float fov) => _lastAppliedFov = fov;
@@ -91,11 +124,11 @@ namespace PiPDisabler
         /// <summary>Per-scope "확대 배수": narrows the FOV as if the scope magnified that much more.</summary>
         private static float ApplyZoomMultiplier(float fov)
         {
-            float zoom = PerScopeMeshSurgerySettings.GetZoomMultiplier();
+            float zoom = ExtraZoom();
             if (Mathf.Abs(zoom - 1f) < 0.001f || fov <= 0.1f)
                 return fov;
             float rad = 2f * Mathf.Atan(Mathf.Tan(fov * Mathf.Deg2Rad * 0.5f) / zoom);
-            return Mathf.Clamp(rad * Mathf.Rad2Deg, 0.5f, 120f);
+            return Mathf.Clamp(rad * Mathf.Rad2Deg, MinCameraFov, 120f);
         }
 
         /// <summary>
@@ -155,7 +188,7 @@ namespace PiPDisabler
                 return targetMag;
 
             // The per-scope extra zoom is not part of the scope's own magnification range.
-            float fovMag = Mathf.Max(1f, FovToMagnification(currentFov, MagnificationBaselineFov) / PerScopeMeshSurgerySettings.GetZoomMultiplier());
+            float fovMag = Mathf.Max(1f, FovToMagnification(currentFov, MagnificationBaselineFov, 0.01f) / ExtraZoom());
             var range = GetTemplateZoomRange();
             float minMag = Mathf.Min(range.min, range.max);
             float maxMag = Mathf.Max(range.min, range.max);
@@ -219,12 +252,12 @@ namespace PiPDisabler
             return resultRad * Mathf.Rad2Deg;
         }
 
-        private static float FovToMagnification(float fov, float baseFov)
+        private static float FovToMagnification(float fov, float baseFov, float least = 1f)
         {
             if (fov < 0.1f) return 1f;
             float baseFovRad = baseFov * Mathf.Deg2Rad;
             float fovRad = fov * Mathf.Deg2Rad;
-            return Mathf.Max(1f, Mathf.Tan(baseFovRad * 0.5f) / Mathf.Tan(fovRad * 0.5f));
+            return Mathf.Max(least, Mathf.Tan(baseFovRad * 0.5f) / Mathf.Tan(fovRad * 0.5f));
         }
 
         public static float GetOneXTargetFov()
@@ -243,12 +276,9 @@ namespace PiPDisabler
                         return pwa != null ? pwa.GetBaseFov() : 35f;
                     }
 
-                    // Single-entry 1x mode uses vanilla ADS offset behavior.
-                    if (modeCount == 1 && pwa != null)
-                        return Mathf.Max(1f, pwa.GetBaseFov() - 15f);
-
-                    // 1x inside a multi-mode stack stays fixed at optic FOV.
-                    return 35f;
+                    // 1x is 35° in every scope (a single 1x mode used to compute the game's ADS FOV here, which was then
+                    // refused as wider than 35° - with a zoom multiplier it would have come through and widened the view).
+                    return MagnificationBaselineFov;
                 }
             }
 
@@ -316,6 +346,7 @@ namespace PiPDisabler
             // Invalidate per-frame cache
             _cachedMagnificationFrame = -1;
             _cachedVisualMagnificationFrame = -1;
+            _extraZoomFrame = -1;
             // Reset dead-band so the next ApplyFov always fires
             _lastAppliedFov = 0f;
             _lastTemplateZoomLog = -1f;

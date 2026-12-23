@@ -23,7 +23,7 @@ namespace PiPDisabler.Patches
             if (!ScopeLifecycle.IsScoped || ScopeLifecycle.IsModBypassedForCurrentScope) return;
             if (!__instance.IsAiming) return;
 
-            float zoom = PerScopeMeshSurgerySettings.GetZoomMultiplier();
+            float zoom = FovController.ExtraZoom();
             if (zoom > 0.01f && System.Math.Abs(zoom - 1f) > 0.001f)
                 __result /= zoom;
         }
