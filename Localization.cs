@@ -36,31 +36,6 @@ namespace PiPDisabler
         private static Dictionary<string, Text> _settings;
         private static Dictionary<string, string> _messages;
 
-        // Advanced (hidden) in the original, shown because they are the ones people tune.
-        private static readonly HashSet<string> Visible = new HashSet<string>
-        {
-            K("Per scope settings", "DeleteCustomMeshSurgerySettingsKey"),
-            K("Per scope settings", "Zoom Multiplier"),
-            K("Per scope settings", "Weapon Scale Min Magnification"),
-            K("Per scope settings", "Weapon Scale Max Magnification"),
-            K("Per scope settings", "Weapon Scale Multiplier"),
-            K("Per scope settings", "CutLength"),
-            K("Per scope settings", "Cut Width Multiplier"),
-            K("Per scope settings", "Use Manual Cut Shape"),
-            K("General", "Auto Disable For NV/Thermals"),
-            K("General", "Baseline FOV"),
-        };
-
-        // Hidden so per-scope values have one place to edit: the global cut/scale fallbacks
-        // (still used by scopes without saved settings) and the save key (saving is automatic).
-        private static readonly HashSet<string> Hidden = new HashSet<string>
-        {
-            K("Per scope settings", "Save custom settings key"),
-            K("Hacks", "Manual Weapon Scale"),
-            K("Hacks", "Visual Recoil Compensation"),
-            K("Debug", "Draw reticle after everything"),
-        };
-
         private static string K(string section, string key) => section + "|" + key;
 
         internal static string LocalesDir
@@ -185,23 +160,20 @@ namespace PiPDisabler
                 }
                 if (attributes == null) continue;
 
-                if (Visible.Contains(key))
-                    attributes.IsAdvanced = false;
-                if (Hidden.Contains(key) || entry.Definition.Section == "Global Mesh Surgery settings")
-                    attributes.Browsable = false;
-
-                Text text = default;
-                if (_settings == null || !_settings.TryGetValue(key, out text))
+                if (!SettingsLayout.TryGet(entry.Definition, out var item))
                 {
-                    // English: the original names, sections and descriptions.
-                    attributes.DispName = null;
-                    attributes.Category = null;
-                    attributes.Description = null;
+                    attributes.Browsable = false;
                     continue;
                 }
-                attributes.DispName = string.IsNullOrEmpty(text.Name) ? null : text.Name;
-                attributes.Category = string.IsNullOrEmpty(text.Category) ? null : text.Category;
-                attributes.Description = string.IsNullOrEmpty(text.Desc) ? null : text.Desc;
+                attributes.Browsable = item.Kind != SettingsLayout.Kind.CutOnly || !Settings.PixelHoleMode.Value;
+                attributes.IsAdvanced = item.Kind != SettingsLayout.Kind.Basic;
+                attributes.Order = item.Order;
+
+                Text text = default;
+                _settings?.TryGetValue(key, out text);
+                attributes.DispName = string.IsNullOrEmpty(text.Name) ? item.Name : text.Name;
+                attributes.Category = string.IsNullOrEmpty(text.Category) ? item.Group : text.Category;
+                attributes.Description = string.IsNullOrEmpty(text.Desc) ? item.Text : text.Desc;
             }
         }
 

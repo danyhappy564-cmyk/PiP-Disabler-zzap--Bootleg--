@@ -358,9 +358,14 @@ namespace PiPDisabler
             cmd.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.identity);
             cmd.DrawMesh(fullScreenMesh, fullScreenMatrix, _stencilClearMat, 0, -1);
 
-            cmd.SetViewProjectionMatrices(cam.worldToCameraMatrix, StableProjection(cam));
+            // The scope body is drawn a second time over itself to mark it, and only pixels at least as near as the first
+            // drawing pass. The two depths differ by rounding, so triangles of the body dropped out, changing every frame, and
+            // got the background's blur and darkening. Scaling the view keeps every point at the same place on the screen and
+            // brings it 1% closer.
+            cmd.SetViewProjectionMatrices(Matrix4x4.Scale(Vector3.one * 0.99f) * cam.worldToCameraMatrix, StableProjection(cam));
             for (int i = 0; i < _occluderMaskRenderers.Count; i++)
                 DrawOccluderMaskRenderer(cmd, _occluderMaskRenderers[i]);
+            cmd.SetViewProjectionMatrices(cam.worldToCameraMatrix, StableProjection(cam));
             for (int i = 0; i < _lensMaskEntries.Count; i++)
                 DrawLensMaskEntry(cmd, _lensMaskEntries[i]);
 
@@ -410,6 +415,22 @@ namespace PiPDisabler
             return true;
         }
 
+        private static void AddLensOutline(Bounds bounds, List<Vector3> into)
+        {
+            Vector3 e = bounds.extents;
+            int thin = e.x <= e.y && e.x <= e.z ? 0 : e.y <= e.z ? 1 : 2; // the axis the player looks along
+            int a = (thin + 1) % 3, b = (thin + 2) % 3;
+            if (e[a] <= 0f || e[b] <= 0f) return;
+            for (int i = 0; i < 48; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 48f;
+                Vector3 p = bounds.center;
+                p[a] += Mathf.Cos(angle) * e[a];
+                p[b] += Mathf.Sin(angle) * e[b];
+                into.Add(p);
+            }
+        }
+
         private static bool TryGetLensMeshVertices(Mesh mesh, List<Vector3> vertices)
         {
             vertices.Clear();
@@ -456,6 +477,10 @@ namespace PiPDisabler
                 return false;
             }
 
+            // The game's lens meshes cannot be read here, so the lens position was never known: no vignette, and the blur gate
+            // around the scope did nothing. The size of the mesh is known: use the outline of the disc that fills it.
+            if (extracted.Count == 0)
+                AddLensOutline(mesh.bounds, extracted);
             if (extracted.Count == 0)
                 return false;
 
@@ -641,8 +666,8 @@ namespace PiPDisabler
             }
         }
 
-        // Downrange direction of the zeroed optic when the camera is aligned to the scope's own axis
-        // instead (KeepScopeCenteredWithZeroing). Used to place the reticle at the zeroed point.
+        // Downrange direction of the zeroed optic (KeepScopeCenteredWithZeroing). The camera looks along it, so the
+        // reticle placed on it is in the middle; while reloading the camera is the game's and the reticle still follows it.
         private static bool _zeroOffsetActive;
         private static Vector3 _zeroedForward;
         // The zero direction is read from the optic's ScopeData (the optic camera's pivot), which
@@ -759,9 +784,13 @@ namespace PiPDisabler
                 // both under 1 px). The optic camera evidently takes over part of the previous frame's
                 // override (EFT updates it relative to the main camera), so using it fed the result back.
                 // The scope axis (weapon) and EFT's camera (rewritten by EFT every frame) do not.
+                //
+                // Since 4.0.1 the view looks at the zeroed point, not down the scope's axis: the reticle stays in the
+                // middle and only the point of impact changes with the zero. The housing stays in the middle too,
+                // because the camera also moves onto that line (ScopeCentredPosition).
                 Vector3 up = eftRotation * Vector3.up;
-                if (Mathf.Abs(Vector3.Dot(up, axis.normalized)) > 0.99f) up = opticRot * Vector3.up;
-                return Quaternion.LookRotation(axis, up);
+                if (Mathf.Abs(Vector3.Dot(up, _zeroedForward)) > 0.99f) up = opticRot * Vector3.up;
+                return Quaternion.LookRotation(_zeroedForward, up);
             }
             catch
             {
@@ -800,12 +829,54 @@ namespace PiPDisabler
         private static int _alignResultFrame = -1;
         private static Quaternion _alignResult;
         private static bool _alignResultZeroOffset;
+        private static Vector3 _alignResultPosition;
+
+        private const float CentreBlendTime = 0.15f;
+        private const float MaxCentreShift = 0.03f; // metres; further off than this the weapon is moving somewhere else
+        private static float _centreWeight;
+        private static int _centreFrame = -1;
+        private static bool _centreOnLens;
+
+        /// <summary>
+        /// Camera position that puts the scope exactly on the view axis. The zero tilts the view away from the scope's axis by
+        /// up to a few millimetres at the lens: nothing in the world, but the zoomed view magnifies the scope right in front
+        /// of the eye with it (140 px at 35x).
+        /// Only sideways: the distance to the eyepiece stays the game's.
+        /// </summary>
+        private static Vector3 ScopeCentredPosition(Camera cam, Quaternion rotation, bool suppressed)
+        {
+            Vector3 position = cam.transform.position;
+            if (_centreFrame != Time.frameCount - 1) _centreWeight = 0f; // starts over after every pause
+            _centreFrame = Time.frameCount;
+
+            var pwa = Helpers.GetLocalPlayer()?.ProceduralWeaponAnimation;
+            Transform bone = pwa?.CurrentScope?.Bone;
+            if (bone == null) { _centreWeight = 0f; return position; }
+
+            // still on the way to the scope (aiming in)
+            Transform eye = pwa.HandsContainer?.CameraTransform;
+            bool settled = eye == null || (pwa._vCameraTarget - eye.localPosition).sqrMagnitude < MaxCentreShift * MaxCentreShift;
+
+            // The lens, not the scope's bone: the bone sits closer to the eye, so with the bone in the middle the lens
+            // was still pushed aside by the zero (140 px at 35x).
+            bool onLens = PixelHole.TryGetLensCentre(cam, out Vector3 centre);
+            if (!onLens) centre = bone.position;
+            if (onLens != _centreOnLens) { _centreOnLens = onLens; _centreWeight = 0f; }
+
+            Vector3 forward = rotation * Vector3.forward;
+            Vector3 toScope = centre - position;
+            float depth = Vector3.Dot(toScope, forward);
+            Vector3 side = toScope - forward * depth;
+            bool hold = _zeroOffsetActive && !suppressed && settled && depth > 0.02f && side.sqrMagnitude < MaxCentreShift * MaxCentreShift;
+            _centreWeight = Mathf.MoveTowards(_centreWeight, hold ? 1f : 0f, Time.unscaledDeltaTime / CentreBlendTime);
+            return position + side * Mathf.SmoothStep(0f, 1f, _centreWeight);
+        }
 
         private static void AlignCameraToScope(Camera cam)
         {
             if (_alignResultFrame == Time.frameCount)
             {
-                cam.transform.rotation = _alignResult;
+                cam.transform.SetPositionAndRotation(_alignResultPosition, _alignResult);
                 _zeroOffsetActive = _alignResultZeroOffset;
                 JitterProbe.RepeatCall(Quaternion.Angle(cam.transform.rotation, _alignResult));
                 return;
@@ -900,6 +971,8 @@ namespace PiPDisabler
                         }
                     }
                     _alignResult = cam.transform.rotation;
+                    _alignResultPosition = ScopeCentredPosition(cam, _alignResult, suppressForFireReload);
+                    cam.transform.position = _alignResultPosition;
                     _alignResultZeroOffset = _zeroOffsetActive;
                     _alignResultFrame = Time.frameCount;
                     JitterProbe.Frame(cam, eftRotation, swaySource.rotation,
@@ -968,8 +1041,9 @@ namespace PiPDisabler
                 float meshZoomScale = Mathf.Lerp(1f, Mathf.Max(1f, currentMag), zoomPosition);
                 float normalizedScale = Settings.MeshReticleNormalizedScale.Value;
                 float meshScale = _baseScale * meshZoomScale * _meshReticleBoundsScale * normalizedScale * PerScopeMeshSurgerySettings.GetGlobalReticleMultiplier();
-                float minMeshScale = PerScopeMeshSurgerySettings.GetMeshReticleMinScale() * PerScopeMeshSurgerySettings.GetGlobalReticleMultiplier();
-                float maxMeshScale = PerScopeMeshSurgerySettings.GetMeshReticleMaxScale() * PerScopeMeshSurgerySettings.GetGlobalReticleMultiplier();
+                float own = PerScopeMeshSurgerySettings.GetGlobalReticleMultiplier() * PerScopeMeshSurgerySettings.GetOwnReticleMultiplier();
+                float minMeshScale = PerScopeMeshSurgerySettings.GetMeshReticleMinScale() * own;
+                float maxMeshScale = PerScopeMeshSurgerySettings.GetMeshReticleMaxScale() * own;
                 if (minMeshScale > 0f && maxMeshScale > 0f)
                 {
                     if (maxMeshScale < minMeshScale)

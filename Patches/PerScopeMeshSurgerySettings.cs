@@ -110,13 +110,34 @@ namespace PiPDisabler
             maxMagnificationScale = entry.WeaponScaleMaxMagnification * multiplier;
             return true;
         }
-        /// <summary>The player's own size choice: this scope's weapon scale multiplier when edited, else the global one.</summary>
+        /// <summary>The player's own size choice: the global multipliers times the one of this scope.</summary>
         internal static float GetOwnWeaponScale()
         {
-            var entry = ActiveScopeOverride;
-            if (entry == null || entry.WeaponScaleMinMagnification <= 0f || entry.WeaponScaleMaxMagnification <= 0f)
-                return Settings.ManualWeaponScale.Value * Settings.GlobalScopeScalingMultiplier.Value;
-            return entry.WeaponScaleMultiplier > 0f && _userKeys.Contains(entry.ScopeKey) ? entry.WeaponScaleMultiplier : 1f;
+            float own = ActiveScopeOverride?.WeaponScaleMultiplier ?? 1f;
+            return Settings.ManualWeaponScale.Value * Settings.GlobalScopeScalingMultiplier.Value * (own > 0f ? own : 1f);
+        }
+
+        /// <summary>The reticle multiplier of this scope, for reticles whose size comes from the min/max values instead of the base size.</summary>
+        internal static float GetOwnReticleMultiplier()
+        {
+            float own = ActiveScopeOverride?.ReticleSizeMultiplier ?? 1f;
+            return own > 0f ? own : 1f;
+        }
+
+        /// <summary>Moves a multiplier into the sizes it belongs to, so that 1 in the F12 panel means "as it comes with the mod".</summary>
+        private static void MoveIntoBase(ScopeMeshSurgerySettingsEntry e, float reticle, float weapon)
+        {
+            if (reticle > 0f && Mathf.Abs(reticle - 1f) > 0.0001f)
+            {
+                e.ReticleBaseSize *= reticle;
+                e.ReticleSizeMultiplier /= reticle;
+            }
+            if (weapon > 0f && Mathf.Abs(weapon - 1f) > 0.0001f)
+            {
+                e.WeaponScaleMinMagnification *= weapon;
+                e.WeaponScaleMaxMagnification *= weapon;
+                e.WeaponScaleMultiplier /= weapon;
+            }
         }
         internal static float GetVignetteOpacity() => GetPositiveOrDefault(GetLiveVignetteValue(Settings.CustomVignetteOpacity.Value, ActiveScopeOverride?.VignetteOpacity ?? 0f), Settings.VignetteOpacity.Value);
         internal static float GetVignetteRadius() => GetPositiveOrDefault(GetLiveVignetteValue(Settings.CustomVignetteRadius.Value, ActiveScopeOverride?.VignetteRadius ?? 0f), Settings.VignetteRadius.Value);
@@ -190,10 +211,8 @@ namespace PiPDisabler
                     // whatever the previous scope left behind, so saving starts from the real state.
                     entry = new ScopeMeshSurgerySettingsEntry { ScopeKey = _activeScopeKey };
                     CopyGlobalSettingsTo(entry);
-                    // Same size as now: once saved, the global multipliers no longer stack on this scope.
                     entry.WeaponScaleMinMagnification = Settings.ManualWeaponScale.Value * Settings.GlobalScopeScalingMultiplier.Value;
                     entry.WeaponScaleMaxMagnification = entry.WeaponScaleMinMagnification;
-                    entry.ReticleSizeMultiplier = Settings.GlobalReticleScalingMultiplier.Value;
                     entry.VignetteOpacity = 0f;
                     entry.VignetteRadius = 0f;
                     entry.VignetteSoftness = 0f;
@@ -374,9 +393,10 @@ namespace PiPDisabler
 
         private static string _writeKey;
 
-        /// <summary>The global multipliers only apply to scopes without their own saved settings.</summary>
-        internal static float GetGlobalReticleMultiplier()
-            => ActiveScopeOverride != null ? 1f : Settings.GlobalReticleScalingMultiplier.Value;
+        /// <summary>
+        /// Counts for every scope. It used to stop at scopes with an entry, and nearly every scope has one that comes with the mod.
+        /// </summary>
+        internal static float GetGlobalReticleMultiplier() => Settings.GlobalReticleScalingMultiplier.Value;
 
         internal static void SaveActiveScopeVisualSettings()
         {
@@ -475,12 +495,22 @@ namespace PiPDisabler
                 foreach (var entry in user.Entries)
                 {
                     if (entry == null || string.IsNullOrWhiteSpace(entry.ScopeKey)) continue;
+                    // saved by 4.0.0 or older: still has the multipliers of the mod's own entry in it
+                    var own = _file.Entries.Find(e => e != null && string.Equals(e.ScopeKey, entry.ScopeKey, StringComparison.OrdinalIgnoreCase));
+                    if (own != null)
+                        MoveIntoBase(entry,
+                            Mathf.Abs(entry.ReticleBaseSize - own.ReticleBaseSize) < 0.00001f ? own.ReticleSizeMultiplier : 1f,
+                            Mathf.Abs(entry.WeaponScaleMinMagnification - own.WeaponScaleMinMagnification) < 0.0001f ? own.WeaponScaleMultiplier : 1f);
                     _file.Entries.RemoveAll(e => e != null && string.Equals(e.ScopeKey, entry.ScopeKey, StringComparison.OrdinalIgnoreCase));
                     _file.Entries.Add(entry);
                     _userKeys.Add(entry.ScopeKey);
                     userCount++;
                 }
             }
+
+            foreach (var entry in _file.Entries)
+                if (entry != null && !_userKeys.Contains(entry.ScopeKey ?? ""))
+                    MoveIntoBase(entry, entry.ReticleSizeMultiplier, entry.WeaponScaleMultiplier);
 
             PiPDisablerPlugin.LogSource.LogInfo(
                 $"[CustomMeshSettings] Loaded {_file.Entries.Count - userCount} bundled + {userCount} saved-by-you scope settings ({UserFilePath}).");

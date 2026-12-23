@@ -90,6 +90,19 @@ namespace PiPDisabler.Patches
             return true;
         }
 
+        /// <summary>
+        /// Right before the game applies the scale to the weapon. The game first pulls it towards its own target by an amount
+        /// that depends on the frame time; set any earlier, the weapon ended up a little nearer or farther every frame and the
+        /// whole scope pulsed on screen (10 px every frame, up to 100 px on a slow one).
+        /// </summary>
+        internal static void HoldScale(Player player)
+        {
+            if (!_isActive || player == null || !player.IsYourPlayer || !ScopeLifecycle.IsScoped || ScopeLifecycle.IsModBypassedForCurrentScope) return;
+            if (!TryGetScale(out float scale)) return;
+            player.RibcageScaleCurrentTarget = scale;
+            player.RibcageScaleCurrent = scale;
+        }
+
         public static void RestoreScale()
         {
             UnsubscribeFovChanged();
@@ -133,18 +146,49 @@ namespace PiPDisabler.Patches
 
         float half = Mathf.Tan(Mathf.Clamp(CameraManager.Instance.Fov, 0.1f, 120f) * Mathf.Deg2Rad * 0.5f);
         float extra = FovController.ExtraZoom();
+        if (TryGetSteadyScale(half, extra, scale, out float steady)) return steady;
         if (extra > 1f)
             scale *= Mathf.Clamp(Mathf.Tan(FovController.MagnificationBaselineFov * Mathf.Deg2Rad * 0.5f) / half, 1f, extra); // grows with the zoom animation
         else if (extra < 1f)
             scale = Mathf.Max(scale * extra, Mathf.Min(scale, 0.6f)); // not closer than ~10 cm
 
-        float share = Settings.LargestScopeSize.Value;
+        float share = GetLensShare();
         float lens = GetLensRadius();
-        if (share >= 1.5f || lens <= 0f) return scale;
+        if (lens <= 0f) return scale;
         float reference = Mathf.Clamp(Settings.ReferenceEyeDistanceMm.Value, 50f, 600f) / 1000f;
-        float own = PerScopeMeshSurgerySettings.GetOwnWeaponScale(); // the player's own size choice stays on top of the limit
-        return Mathf.Max(scale, lens / (share * reference * half) * own);
+        return Mathf.Max(scale, lens / (share * reference * half));
     }
+
+    /// <summary>
+    /// Scopes with more than one magnification: the lens is "Largest Scope Size" at every magnification, like a real scope,
+    /// whose tube does not change when you turn the ring. Before, it grew from low to high power until the limit stopped it.
+    /// </summary>
+    private static bool TryGetSteadyScale(float half, float extra, float setScale, out float scale)
+    {
+        scale = 0f;
+        float share = GetLensShare();
+        float lens = GetLensRadius();
+        var range = FovController.GetTemplateZoomRange();
+        float low = Mathf.Max(1f, Mathf.Min(range.min, range.max)), high = Mathf.Max(range.min, range.max);
+        if (lens <= 0f || high <= low * 1.01f) return false;
+
+        float reference = Mathf.Clamp(Settings.ReferenceEyeDistanceMm.Value, 50f, 600f) / 1000f;
+        // the widest view this scope has; while the camera is wider than that (aiming in and out) the weapon does not come closer
+        float widest = Mathf.Tan(FovController.MagnificationBaselineFov * Mathf.Deg2Rad * 0.5f) / (low * FovController.ExtraZoomAt(low));
+        float nearest = Mathf.Min(setScale, 0.6f); // not closer than ~10 cm
+        // At 1x that distance can make the lens smaller than asked for. Every other magnification takes that size too,
+        // otherwise the scope grows as soon as the ring is turned.
+        share = Mathf.Min(share, lens / (nearest * reference * widest));
+        scale = lens / (share * reference * Mathf.Min(half, widest));
+        return true;
+    }
+
+    /// <summary>
+    /// How much of the screen height the lens may fill: "Largest Scope Size" with the player's own size multiplier on top.
+    /// The multiplier used to come after the limit, so its lowest value made the lens 1.4 times as tall as the screen.
+    /// </summary>
+    private static float GetLensShare() =>
+        Mathf.Clamp(Settings.LargestScopeSize.Value / Mathf.Max(PerScopeMeshSurgerySettings.GetOwnWeaponScale(), 0.01f), 0.3f, 0.9f);
 
     private static OpticSight _lensOptic;
     private static float _lensRadius, _lensCheckAt;
@@ -233,7 +277,7 @@ namespace PiPDisabler.Patches
             PiPDisablerPlugin.DebugLogInfo($"[WeaponScaling] manual scale={scale:F3}");
         }
 
-        private static int GetVanillaSettingsFov()
+        internal static int GetVanillaSettingsFov()
         {
             // Must be the game's settings FOV, not CameraManager.Fov: this runs on scope exit while
             // the camera is still zoomed, and feeding the zoomed FOV left the weapon mis-scaled.
@@ -263,5 +307,24 @@ namespace PiPDisabler.Patches
 
         private static Player GetMainPlayer()
             => Helpers.GetLocalPlayer();
+    }
+
+    internal sealed class HoldWeaponScalePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+            => AccessTools.Method(typeof(FirstPersonStrategy), nameof(FirstPersonStrategy.ApplyFovAdjustments), new[] { typeof(EFT.Animations.ProceduralWeaponAnimation), typeof(Player) });
+
+        [PatchPrefix]
+        private static void Prefix(Player __1) => WeaponScalingPatch.HoldScale(__1);
+    }
+
+    // the same on a bipod or with the weapon rested
+    internal sealed class HoldMountedWeaponScalePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+            => AccessTools.Method(typeof(MountingStrategy), nameof(MountingStrategy.ApplyFovAdjustments), new[] { typeof(EFT.Animations.ProceduralWeaponAnimation), typeof(Player) });
+
+        [PatchPrefix]
+        private static void Prefix(Player __1) => WeaponScalingPatch.HoldScale(__1);
     }
 }

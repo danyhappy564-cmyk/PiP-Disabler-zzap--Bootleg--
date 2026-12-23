@@ -54,7 +54,13 @@ Changed in 4.0.1:
 - **Night vision and thermal scopes are skipped again**: the mod recognizes them on SPT 5.0 and leaves them to the game.
 - **The reticle follows weapon sway again**: the scope's direction is now read from the new SPT 5.0 scope camera.
 - **Zoom settings fixed**: with extra zoom from `Zoom Multiplier` or `Baseline FOV`, the scope keeps its size on screen and only the view inside and the reticle get larger. 1x stays 1x with a lower `Baseline FOV`.
-- **Largest Scope Size** (default 0.8): the lens stops at a little over 80% of the screen height. 1.5 removes the limit.
+- **Muzzle smoke placement fixed**: at high magnification, smoke comes from the muzzle you see instead of right in front of the eye.
+- **Scope trembling while aiming fixed**: the game and the mod no longer set the weapon size to different values every frame.
+- **Scope size** (`Largest Scope Size`, default 0.7, 0.4 to 0.9): the lens takes 70% of the screen height and keeps that size at every magnification.
+- **Reticle stays centered when zeroing** (on by default): changing the zeroing distance only changes where the bullet hits.
+- **Tidier F12**: settings are sorted into 7 groups in plain words. Values extreme enough to break the view can no longer be selected. Saved values are kept.
+- **Turning the mod off while aiming** no longer leaves the lens black.
+- **Dark lens edge** is drawn again. Change its strength in F12.
 - **Fewer small stutters while aiming**: the mod uses less memory while you aim.
 
 Changed in 4.0.0:
@@ -91,15 +97,15 @@ New in 3.6:
 
 ## Adjusting individual scopes (for example, when the gun looks too large at 20×)
 
-1. Open F12 (BepInEx Configuration Manager) **while aiming through that scope** → check its name/status under **지금 조준 중인 스코프 (Currently aimed scope)** at the top of `3. 스코프별 설정` (Per-scope settings).
+1. Open F12 (BepInEx Configuration Manager) **while aiming through that scope** → check its name/status under **Current scope** at the top of `2. Only the scope you are aiming now`.
    - If it says "원래 방식(PiP)으로 보는 중" (Using original PiP rendering), this mod is bypassed for that scope and the settings below have no effect.
 2. Adjust values while aiming to see changes **immediately, with automatic saving**:
-   - The scope body blocks the screen at high magnification → lower **스코프 최대 크기 (Largest Scope Size)** for every scope, or for this one increase **총 크기 - 가장 높은 배율 (Gun size - highest magnification)** (default 1).
-   - The inside of the scope body (cylinder) is visible in the lens → increase **몸통 구멍 - 깊이 (Body cutout - depth)**.
-   - The reticle is too large or small → adjust **조준선 크기 (Reticle size)**.
-   - You want more or less zoom → adjust **확대 배수 (Zoom multiplier)** (1 = original, 2 = double). The scope keeps its size on screen.
-   - For finer controls (cutout circle position/size, etc.), enable "고급 설정(Advanced settings)" at the top right of F12.
-3. To reset, bind `이 스코프 설정 초기화 키` (Reset this scope's settings key), then press it while aiming.
+   - The scope body blocks the screen at high magnification → lower **Scope size** in `1. Basics` for every scope, or for this one increase **Move the scope away** (default 1).
+   - The inside of the scope body (cylinder) is visible in the lens → check that the setting that removes the scope body on screen is on in `7. When something looks wrong`.
+   - The reticle is too large or small → adjust **Reticle size**.
+   - You want more or less zoom → adjust **Zoom** (1 = original, 2 = double). The scope keeps its size on screen.
+   - For finer controls, enable "Advanced settings" at the top right of F12.
+3. To reset, bind `Reset this scope key`, then press it while aiming.
 4. Your values are saved in `BepInEx\plugins\PiP-Disabler\user-data\scope-settings.json`. They survive mod updates; backing up this file is enough.
 
 ## Installation
@@ -112,7 +118,7 @@ New in 3.6:
 2. If you have Sierra's port or an older version, remove its DLL (the same mod must not load twice).
 3. In-game, configure it under F12 → `PiP-Disabler`.
 
-**Using it together with Fontaine's FOV Fix is not recommended** (the original author's guidance). Instead, enable `General → FOV Fix Behaviour` to match 1× FOV to the game's configured FOV.
+**It works together with Fontaine's FOV Fix** (checked with 5.0.1). While you aim with this mod, FOV Fix leaves the field of view and weapon size alone. To keep your normal field of view at 1× without FOV Fix, turn on `1. Basics → No zoom at 1x`.
 
 ## Build it yourself (on your PC)
 

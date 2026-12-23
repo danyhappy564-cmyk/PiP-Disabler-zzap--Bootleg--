@@ -76,10 +76,16 @@ namespace PiPDisabler
         {
             if (!Settings.ModEnabled.Value)
             {
+                var optic = ScopeLifecycle.ActiveOptic;
                 ScopeLifecycle.ForceExit();
+                var pwa = Helpers.GetLocalPlayer()?.ProceduralWeaponAnimation;
+                if (pwa != null && pwa.IsAiming && pwa.CurrentScope != null && pwa.CurrentScope.IsOptic)
+                    Patches.SetFovScope.Apply(35f, Settings.FovAnimationDuration.Value, true); // still aiming: the game's own scope view
                 CameraSettingsManager.ForceRestore();
                 LensTransparency.FullRestoreAll();
                 PiPDisabler.RestoreAllCameras();
+                if (optic != null && pwa != null && pwa.IsAiming)
+                    Patches.VanillaOpticSuppression.RestoreVanillaOpticState(optic); // the game only starts its scope picture when aiming begins
             }
             else
             {

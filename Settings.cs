@@ -194,7 +194,7 @@ namespace PiPDisabler
             ConfigEntries.Add(GlobalScopeScalingMultiplier = config.Bind("General", "Global Scope Scaling Multiplier", 1f,
                 new ConfigDescription(
                     "Multiplies the scaling of all scopes, useful if you feel like the scopes are too small or too large.",
-                    new AcceptableValueRange<float>(0.25f, 3f),
+                    new AcceptableValueRange<float>(0.5f, 2f),
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
             ConfigEntries.Add(NormalizeEyeDistance = config.Bind("General", "Same Scope Size On Every Weapon", true,
                 new ConfigDescription(
@@ -204,12 +204,12 @@ namespace PiPDisabler
             ConfigEntries.Add(ReferenceEyeDistanceMm = config.Bind("General", "Reference Eye Distance (mm)", 170f,
                 new ConfigDescription(
                     "Eyepiece distance from the camera (at weapon scale 1) that every weapon is corrected to. Larger = the scope looks smaller on all weapons. Per-scope weapon scale still applies on top.",
-                    new AcceptableValueRange<float>(80f, 400f),
+                    new AcceptableValueRange<float>(120f, 250f),
                     new ConfigurationManagerAttributes { IsAdvanced = true })));
-            ConfigEntries.Add(LargestScopeSize = config.Bind("General", "Largest Scope Size", 0.8f,
+            ConfigEntries.Add(LargestScopeSize = config.Bind("General", "Largest Scope Size", 0.7f,
                 new ConfigDescription(
-                    "How much of the screen height the eyepiece lens may take at most (0.8 = 80%). High magnification and extra zoom move the weapon away enough to stay under it. The weapon scale multipliers still apply on top. 1.5 = no limit.",
-                    new AcceptableValueRange<float>(0.4f, 1.5f),
+                    "How much of the screen height the eyepiece lens takes (0.7 = 70%). Scopes with several magnifications keep this size at every one of them; fixed scopes never get bigger than this. A weapon scale you set for a scope still applies on top.",
+                    new AcceptableValueRange<float>(0.4f, 0.9f),
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
             var languages = new List<string> { Localization.GameOption, Localization.EnglishOption };
             languages.AddRange(Localization.AvailableCodes());
@@ -230,13 +230,13 @@ namespace PiPDisabler
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
             ConfigEntries.Add(KeepScopeCenteredWithZeroing = config.Bind("Hacks", "Keep scope centered with zeroing", true,
                 new ConfigDescription(
-                    "Aim the camera along the scope's own axis so changing the zero (range) no longer pushes the scope off screen centre; the reticle moves to the zeroed point instead. Off = old behaviour (camera follows the zeroed optic, scope drifts).",
+                    "The scope and the reticle both stay in the middle of the screen; changing the zero (range) only changes where the bullet lands. Off = the scope drifts off centre as the zero goes up.",
                     null,
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
             ConfigEntries.Add(ScopeAlignmentAngleTolerance = config.Bind("Hacks", "ADS Scope Alignment Angle Tolerance", 2f,
                 new ConfigDescription(
                     "Maximum angle in degrees between the active scope aim axis and the main camera before the mod activates after sprinting or stance transitions.",
-                    new AcceptableValueRange<float>(0f, 15f),
+                    new AcceptableValueRange<float>(0.5f, 15f),
                     new ConfigurationManagerAttributes { IsAdvanced = true, ShowRangeAsPercent = false })));
             ConfigEntries.Add(PostSprintAimGateDuration = config.Bind("Hacks", "Post Sprint ADS Gate Duration", 1f,
                 new ConfigDescription(
@@ -298,8 +298,8 @@ namespace PiPDisabler
             ConfigEntries.Add(FovAnimationDuration = config.Bind("General", "FOV Animation Duration", 0.35f,
                 new ConfigDescription(
                     "Duration of the FOV transitions when entering/leaving the scope and changing magnification. Long values feel like flying into the scope; 0.2-0.35 matches the ADS animation, 0 = instant.",
-                    new AcceptableValueRange<float>(0f, 10f),
-                    new ConfigurationManagerAttributes { IsAdvanced = false })));
+                    new AcceptableValueRange<float>(0f, 1f),
+                    new ConfigurationManagerAttributes { IsAdvanced = false, ShowRangeAsPercent = false })));
             ConfigEntries.Add(BypassDuringReload = config.Bind("Hacks", "Bypass during reload", true,
                 new ConfigDescription(
                     "Bypass the mod while reloading",
@@ -355,7 +355,7 @@ namespace PiPDisabler
             ConfigEntries.Add(AutoLodBiasMultiplier = config.Bind("Graphics", "Auto LOD bias multiplier", 0.5f,
                 new ConfigDescription(
                     "Self explanatory \n High values will impact performance !",
-                    new AcceptableValueRange<float>(0.01f, 20f),
+                    new AcceptableValueRange<float>(0.1f, 1f),
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
             ConfigEntries.Add(SuppressFireModeSwitchMovement = config.Bind("Hacks", "Suppress Fire Mode Switch Movement", true,
                 new ConfigDescription(
@@ -495,12 +495,12 @@ namespace PiPDisabler
             ConfigEntries.Add(CustomZoomMultiplier = config.Bind("Per scope settings", "Zoom Multiplier", 1f,
                 new ConfigDescription(
                     "Extra zoom for the scope being aimed (1 = its own magnification, 2 = twice as much). The scope keeps its size on screen. Applied live and saved for that scope.",
-                    new AcceptableValueRange<float>(0.25f, 4f),
+                    new AcceptableValueRange<float>(0.5f, 3f),
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
             ConfigEntries.Add(CustomCutWidthMultiplier = config.Bind("Per scope settings", "Cut Width Multiplier", 1f,
                 new ConfigDescription(
                     "Automatic hole: size of the cut relative to the eyepiece lens (1 = exactly the lens). Manual hole: scales the middle and front radii.",
-                    new AcceptableValueRange<float>(0.2f, 2f),
+                    new AcceptableValueRange<float>(0.8f, 1.2f),
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
             ConfigEntries.Add(CustomCutManual = config.Bind("Per scope settings", "Use Manual Cut Shape", false,
                 new ConfigDescription(
@@ -580,12 +580,12 @@ namespace PiPDisabler
             ConfigEntries.Add(CustomReticleBaseSize = config.Bind("Per scope settings", "Reticle Size", 0.030f,
                 new ConfigDescription(
                     "Per-scope reticle size for scopes with a non scaling reticle. Needs to be saved to take effect.",
-                    new AcceptableValueRange<float>(0f, 0.2f),
+                    new AcceptableValueRange<float>(0.002f, 0.2f),
                     new ConfigurationManagerAttributes { IsAdvanced = true })));
             ConfigEntries.Add(CustomReticleSizeMultiplier = config.Bind("Per scope settings", "Reticle Size Multiplier", 1f,
                 new ConfigDescription(
                     "Multiplier applied to the per-scope reticle size. 1 = unchanged. Needs to be saved to take effect.",
-                    new AcceptableValueRange<float>(0.01f, 10f),
+                    new AcceptableValueRange<float>(0.5f, 2f),
                     new ConfigurationManagerAttributes { IsAdvanced = false, ShowRangeAsPercent = false })));
             ConfigEntries.Add(CustomMeshReticleMinScale = config.Bind("Per scope settings", "Variable Reticle Minimum Size", 0f,
                 new ConfigDescription(
@@ -610,12 +610,12 @@ namespace PiPDisabler
             ConfigEntries.Add(CustomWeaponScaleMultiplier = config.Bind("Per scope settings", "Weapon Scale Multiplier", 1f,
                 new ConfigDescription(
                     "Multiplier applied to both per-scope weapon scale limits. 1 = unchanged. Needs to be saved to take effect.",
-                    new AcceptableValueRange<float>(0.01f, 10f),
+                    new AcceptableValueRange<float>(0.5f, 2f),
                     new ConfigurationManagerAttributes { IsAdvanced = false, ShowRangeAsPercent = false })));
             ConfigEntries.Add(CustomVisualRecoilCompensation = config.Bind("Per scope settings", "Visual Recoil Compensation", 0f,
                 new ConfigDescription(
                     "Custom per-scope visual recoil compensation. 0 = use global Visual Recoil Compensation. Needs to be saved to take effect. Negative values invert direction.",
-                    new AcceptableValueRange<float>(-2f, 2f),
+                    new AcceptableValueRange<float>(-1f, 1f),
                     new ConfigurationManagerAttributes { IsAdvanced = true, ShowRangeAsPercent = false })));
             ConfigEntries.Add(CustomVignetteOpacity = config.Bind("Per scope settings", "Vignette Opacity", 0f,
                 new ConfigDescription(
@@ -644,17 +644,17 @@ namespace PiPDisabler
                     "Render a circular vignette ring around the scope aperture.",
                     null,
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
-            ConfigEntries.Add(VignetteOpacity = config.Bind("Scope Effects", "Vignette Opacity", 1f,
+            ConfigEntries.Add(VignetteOpacity = config.Bind("Scope Effects", "Vignette Opacity", 0.5f,
                 new ConfigDescription(
                     "Maximum opacity of the lens vignette ring (0=invisible, 1=full black). Scopes that have their own value under 'Per scope settings' (40 of the bundled ones, e.g. Vudu) ignore this: aim with the scope and change it there.",
                     new AcceptableValueRange<float>(0f, 1f),
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
-            ConfigEntries.Add(VignetteRadius = config.Bind("Scope Effects", "Vignette Radius", 0.47f,
+            ConfigEntries.Add(VignetteRadius = config.Bind("Scope Effects", "Vignette Radius", 0.8f,
                 new ConfigDescription(
                     "Inner clear radius of the lens vignette (0=center starts darkening, 0.5=outer half darkened, 1=edge only). Scopes that have their own value under 'Per scope settings' (40 of the bundled ones, e.g. Vudu) ignore this: aim with the scope and change it there.",
-                    new AcceptableValueRange<float>(0f, 1f),
+                    new AcceptableValueRange<float>(0.2f, 1f),
                     new ConfigurationManagerAttributes { IsAdvanced = false })));
-            ConfigEntries.Add(VignetteSoftness = config.Bind("Scope Effects", "Vignette Softness", 0.80f,
+            ConfigEntries.Add(VignetteSoftness = config.Bind("Scope Effects", "Vignette Softness", 1f,
                 new ConfigDescription(
                     "Fraction of the vignette radius used for the gradient falloff (0=hard edge, 1=full gradient). Scopes that have their own value under 'Per scope settings' (40 of the bundled ones, e.g. Vudu) ignore this: aim with the scope and change it there.",
                     new AcceptableValueRange<float>(0f, 1f),
@@ -750,10 +750,30 @@ namespace PiPDisabler
             RegisterVisualEffectLiveUpdates();
             RegisterReapplyOnChange();
             Language.SettingChanged += (s, e) => Localization.Apply(ConfigEntries);
+            PixelHoleMode.SettingChanged += (s, e) => Localization.Apply(ConfigEntries); // the cut settings come and go with it
             NormalizeEyeDistance.SettingChanged += (s, e) => EyeDistanceNormalizer.OnSettingsChanged();
             ReferenceEyeDistanceMm.SettingChanged += (s, e) => EyeDistanceNormalizer.OnSettingsChanged();
             Localization.Apply(ConfigEntries);
-            RecalcOrder();
+            SortForPanel(config);
+        }
+
+        /// <summary>
+        /// The F12 panel shows the groups in the order in which their first setting was added to the config, so they came out as
+        /// 1, 6, 7, 4, 2, 3. Adds the settings again in the order of <see cref="SettingsLayout"/>. The cfg file does not change.
+        /// </summary>
+        private static void SortForPanel(ConfigFile config)
+        {
+            try
+            {
+                var entries = (Dictionary<ConfigDefinition, ConfigEntryBase>)typeof(ConfigFile)
+                    .GetProperty("Entries", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(config);
+                var sorted = new List<KeyValuePair<ConfigDefinition, ConfigEntryBase>>(entries);
+                int Place(ConfigDefinition d) => SettingsLayout.TryGet(d, out var item) ? -item.Order : int.MaxValue;
+                sorted.Sort((x, y) => Place(x.Key).CompareTo(Place(y.Key)));
+                entries.Clear();
+                foreach (var e in sorted) entries.Add(e.Key, e.Value);
+            }
+            catch (System.Exception e) { PiPDisablerPlugin.LogSource?.LogWarning($"F12 group order: {e.Message}"); }
         }
 
         /// <summary>
@@ -766,6 +786,14 @@ namespace PiPDisabler
             if (Mathf.Approximately(Plane3Position.Value, 0.55f)) Plane3Position.Value = 0.41f;
             if (Mathf.Approximately(Plane3Radius.Value, 0.2f)) Plane3Radius.Value = 0.11f;
             if (Mathf.Approximately(CutLength.Value, 0.755493f)) CutLength.Value = 2f;
+            // 4.0.1: the dark lens edge was never drawn in 4.0.0, and its old defaults cover a third of the lens in black.
+            if (Mathf.Approximately(VignetteOpacity.Value, 1f) && Mathf.Approximately(VignetteRadius.Value, 0.47f)
+                && Mathf.Approximately(VignetteSoftness.Value, 0.8f))
+            {
+                VignetteOpacity.Value = (float)VignetteOpacity.DefaultValue;
+                VignetteRadius.Value = (float)VignetteRadius.DefaultValue;
+                VignetteSoftness.Value = (float)VignetteSoftness.DefaultValue;
+            }
         }
 
         private static void RegisterVisualEffectLiveUpdates()
@@ -875,22 +903,5 @@ namespace PiPDisabler
         {
             ScopeEffectsRenderer.RefreshSettings();
         }
-
-        private static void RecalcOrder()
-        {
-            // Set the Order field for all settings, to avoid unnecessary changes when adding new settings
-            int settingOrder = ConfigEntries.Count;
-            foreach (var entry in ConfigEntries)
-            {
-                ConfigurationManagerAttributes attributes = entry.Description.Tags[0] as ConfigurationManagerAttributes;
-                if (attributes != null)
-                {
-                    attributes.Order = settingOrder;
-                }
-
-                settingOrder--;
-            }
-        }
-
     }
 }

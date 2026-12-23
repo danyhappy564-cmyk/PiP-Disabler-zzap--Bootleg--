@@ -45,15 +45,23 @@ namespace PiPDisabler
             int frame = Time.frameCount;
             if (frame == _extraZoomFrame) return _extraZoom;
 
-            float magnification = Mathf.Max(1f, GetEffectiveMagnification());
+            _extraZoom = ExtraZoomAt(Mathf.Max(1f, GetEffectiveMagnification()));
+            _extraZoomFrame = frame;
+            return _extraZoom;
+        }
+
+        /// <summary>
+        /// The same at a given magnification of the scope. Never wider than a plain 1x view: a multiplier below 1 used to widen
+        /// a 1-6x scope at 1x beyond the normal aiming view, and the scope shrank to a small circle there and grew with the zoom.
+        /// </summary>
+        internal static float ExtraZoomAt(float magnification)
+        {
             float half = Mathf.Tan(MagnificationBaselineFov * Mathf.Deg2Rad * 0.5f);
             float baseline = Mathf.Clamp(Settings.BaselineFOV.Value, 10f, MagnificationBaselineFov);
             float everyScope = half / Mathf.Tan(baseline * Mathf.Deg2Rad * 0.5f);
             float extra = PerScopeMeshSurgerySettings.GetZoomMultiplier() * Mathf.Lerp(1f, everyScope, magnification - 1f);
             float most = half / magnification / Mathf.Tan(MinCameraFov * Mathf.Deg2Rad * 0.5f);
-            _extraZoom = Mathf.Min(extra, Mathf.Max(1f, most));
-            _extraZoomFrame = frame;
-            return _extraZoom;
+            return Mathf.Max(Mathf.Min(extra, Mathf.Max(1f, most)), 1f / magnification);
         }
 
         /// <summary>

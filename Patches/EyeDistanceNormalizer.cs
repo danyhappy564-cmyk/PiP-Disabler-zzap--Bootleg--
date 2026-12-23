@@ -120,14 +120,7 @@ namespace PiPDisabler
                 try { weapon = Helpers.GetLocalPlayer()?.HandsController?.Item?.TemplateId.ToString() ?? "?"; } catch { }
                 string scope = PerScopeMeshSurgerySettings.ActiveScopeKey;
                 if (string.IsNullOrEmpty(scope)) scope = scopeRoot.name;
-                // Scope position on the weapon from local transforms only: the stretch sits above the
-                // weapon root, so this is the same while rendering and in Update. 5 mm steps.
-                Matrix4x4 m = Matrix4x4.identity;
-                for (var t = scopeRoot; t != null && t != weaponRoot; t = t.parent)
-                    m = Matrix4x4.TRS(t.localPosition, t.localRotation, t.localScale) * m;
-                Vector3 p = m.MultiplyPoint3x4(Vector3.zero) * 200f;
-                return string.Format(CultureInfo.InvariantCulture, "{0}|{1}|{2},{3},{4}",
-                    weapon, scope, Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y), Mathf.RoundToInt(p.z));
+                return weapon + "|" + scope + "|" + MeshSurgeryManager.PlaceOnWeapon(weaponRoot, scopeRoot, false);
             }
             catch { return null; }
         }

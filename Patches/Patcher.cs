@@ -35,6 +35,9 @@ namespace PiPDisabler.Patches
             SafeEnable<SetFovScopeRsPatch>();
             SafeEnable<SetFovScopeMonoPatch>();
             SafeEnable<WeaponScalingPatch>();
+            SafeEnable<HoldWeaponScalePatch>();
+            SafeEnable<MuzzleEffectsPatch>();
+            SafeEnable<HoldMountedWeaponScalePatch>();
             VisualRecoilCompensationPatch.Enable();
             SafeEnable<GrassMotionVectorSuppressionPatch>();
             SafeEnable<GrassMotionVectorGetterPatch>();

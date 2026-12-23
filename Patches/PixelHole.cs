@@ -122,6 +122,7 @@ namespace PiPDisabler
                     var r = mf != null ? mf.GetComponent<Renderer>() : null;
                     if (r != null && !Spt50.Il2.Is<SkinnedMeshRenderer>(r)) _candidates.Add(r);
                 }
+                foreach (var skin in ScopeHierarchy.FindWeaponSkins(scopeRoot)) _candidates.Add(skin);
                 _lodHidden.Clear();
                 if (_weaponRoot != null)
                     foreach (var g in _weaponRoot.GetComponentsInChildren<LODGroup>(true))
@@ -299,6 +300,15 @@ namespace PiPDisabler
             }
         }
 
+        /// <summary>Centre of the lens in the world while the hole is running (the camera is centred on it).</summary>
+        internal static bool TryGetLensCentre(Camera c, out Vector3 centre)
+        {
+            centre = default;
+            if (_os == null || _cb == null || c != _cam || _scopeRoot == null) return false;
+            centre = _scopeRoot.TransformPoint(_planeLocal);
+            return true;
+        }
+
         private static void Record(Camera c)
         {
             _cb.Clear();
@@ -358,6 +368,7 @@ namespace PiPDisabler
 #endif
             _disk.RecalculateBounds();
             LastLensPx = rPx;
+            JitterProbe.Lens(rPx);
             DrawnFrames++;
 
             // Parts whose screen box touches the lens circle are drawn by us (then hidden inside it).
@@ -372,8 +383,7 @@ namespace PiPDisabler
                     if (r != null && _moved.TryGetValue(r, out var old)) { r.shadowCastingMode = old; _moved.Remove(r); }
                     continue;
                 }
-                var mf = r.GetComponent<MeshFilter>();
-                var mesh = mf != null ? mf.sharedMesh : null;
+                var mesh = MeshOf(r);
                 if (mesh == null) continue;
                 if (!_moved.ContainsKey(r))
                 {

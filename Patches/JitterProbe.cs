@@ -5,12 +5,12 @@ namespace PiPDisabler
 {
     /// <summary>
     /// Diagnostic (2.8.13, Debug logging only since 2.8.16): how much each signal jumps per frame while
-    /// aiming, in screen pixels at the current zoom. One line every 2 s while zoomed in (FOV &lt; 20°). "Jitter" = the second difference of a signal (frame-to-frame
+    /// aiming, in screen pixels at the current zoom. One line every 2 s while aiming through a scope (FOV &lt; 36°). "Jitter" = the second difference of a signal (frame-to-frame
     /// change of its frame-to-frame motion): smooth sway gives ~0, a one-frame jump gives a spike.
     /// Signals: scene = final camera direction (what you see move), roll = camera roll at 500 px from the
     /// centre, eft = EFT's own camera, optic = the optic camera (what the camera follows with "Keep scope
     /// centered" off), axis = scope bone axis (followed with it on), scope = scope bone on screen
-    /// (housing), reticle = reticle aim point on screen, hole = pixel hole centre, dt = frame time.
+    /// (housing), size = lens radius on screen (it pulses when the distance to the eye does), reticle = reticle aim point on screen, hole = pixel hole centre, dt = frame time.
     /// </summary>
     internal static class JitterProbe
     {
@@ -40,10 +40,11 @@ namespace PiPDisabler
         }
 
         private static readonly Sig Scene = new Sig(), Roll = new Sig(), Eft = new Sig(), Optic = new Sig(),
-            Axis = new Sig(), Scope = new Sig(), Reticle = new Sig(), HoleSig = new Sig();
+            Axis = new Sig(), Scope = new Sig(), Size = new Sig(), Reticle = new Sig(), HoleSig = new Sig();
         private static int _lastFrame = -10, _holeFrame = -10, _frames, _skipped;
         private static float _windowStart, _dtSum, _dtSum2, _dtMax, _tiltSum;
 
+        private const float MaxFov = 36f;
         private static int _repeats;
         private static readonly System.Collections.Generic.Dictionary<string, int> _paths = new System.Collections.Generic.Dictionary<string, int>();
 
@@ -60,11 +61,11 @@ namespace PiPDisabler
                 if (cam == null) return;
                 float fov = cam.fieldOfView;
                 int f = Time.frameCount;
-                if (fov >= 20f || fireOrReload || f != _lastFrame + 1)
+                if (fov >= MaxFov || fireOrReload || f != _lastFrame + 1)
                 {
                     if (f != _lastFrame) RestartAll();
                     _lastFrame = f;
-                    if (fov >= 20f || fireOrReload) { _skipped++; return; }
+                    if (fov >= MaxFov || fireOrReload) { _skipped++; return; }
                 }
                 _lastFrame = f;
                 _paths.TryGetValue(path ?? "-", out int pc);
@@ -101,11 +102,16 @@ namespace PiPDisabler
             catch { }
         }
 
+        internal static void Lens(float radiusPx)
+        {
+            if (On && _holeFrame == Time.frameCount) Size.Add(new Vector3(radiusPx, 0f, 0f), 1f);
+        }
+
         internal static void Hole(Vector2 sc)
         {
             if (!On) return;
             int f = Time.frameCount;
-            if (f != _holeFrame + 1) HoleSig.Restart();
+            if (f != _holeFrame + 1) { HoleSig.Restart(); Size.Restart(); }
             _holeFrame = f;
             HoleSig.Add(new Vector3(sc.x, sc.y, 0f), 1f);
         }
@@ -120,7 +126,7 @@ namespace PiPDisabler
         private static void RestartAll()
         {
             Scene.Restart(); Roll.Restart(); Eft.Restart(); Optic.Restart();
-            Axis.Restart(); Scope.Restart(); Reticle.Restart(); HoleSig.Restart();
+            Axis.Restart(); Scope.Restart(); Reticle.Restart(); HoleSig.Restart(); Size.Restart();
         }
 
         private static void Flush(float fov)
@@ -131,8 +137,8 @@ namespace PiPDisabler
             PiPDisablerPlugin.LogSource.LogInfo(
                 $"[Jitter] keepCentered={(keep ? "on" : "off")} fov={fov:F2} frames={_frames} fps={1000f / mean:F0} dt max={_dtMax:F1}ms sd={sd:F1}ms" +
                 $" | px per frame (rms/max): scene {Scene.Text} roll {Roll.Text} eft {Eft.Text} optic {Optic.Text} axis {Axis.Text}" +
-                $" scope {Scope.Text} reticle {Reticle.Text} hole {HoleSig.Text} | zero tilt {_tiltSum / _frames:F3}° skipped {_skipped} repeat calls {_repeats} paths {Paths()}");
-            foreach (var s in new[] { Scene, Roll, Eft, Optic, Axis, Scope, Reticle, HoleSig }) s.Clear();
+                $" scope {Scope.Text} size {Size.Text} reticle {Reticle.Text} hole {HoleSig.Text} | zero tilt {_tiltSum / _frames:F3}° skipped {_skipped} repeat calls {_repeats} paths {Paths()}");
+            foreach (var s in new[] { Scene, Roll, Eft, Optic, Axis, Scope, Size, Reticle, HoleSig }) s.Clear();
             _frames = 0; _skipped = 0; _repeats = 0; _paths.Clear(); _dtSum = _dtSum2 = _dtMax = 0f; _tiltSum = 0f;
         }
     }

@@ -61,9 +61,11 @@ namespace PiPDisabler
             return mA == mB;
         }
 
+        // The field of view from the game's settings. Older builds had it under the name HeadBobbing, which is the head
+        // bobbing amount now: nothing was restored with it, and switching the mod off while aiming left the zoom on.
         internal static float GetBaseFov(this ProceduralWeaponAnimation pwa)
         {
-            return pwa != null ? pwa.HeadBobbing : Settings.BaselineFOV.Value;
+            return pwa != null ? Patches.WeaponScalingPatch.GetVanillaSettingsFov() : Settings.BaselineFOV.Value;
         }
 
         // 4.1: the consumer list is the public ObjectInHandsAnimator._eventsConsumers field.

@@ -847,8 +847,27 @@ namespace PiPDisabler
             {
                 GetRelativePath(weaponRoot, scopeRoot),
                 GetRelativePath(weaponRoot, activeMode),
+                PlaceOnWeapon(weaponRoot, scopeRoot, true),
                 settingsSignature ?? string.Empty
             });
+        }
+
+        /// <summary>
+        /// Where the scope sits on the weapon, in 5 mm (and about 2 degree) steps. From local transforms only: the weapon scale
+        /// sits above the weapon root, so this is the same while rendering and in Update. A mod can move or tilt the scope on
+        /// its mount; holes cut for the old place would be in the wrong spot.
+        /// </summary>
+        internal static string PlaceOnWeapon(Transform weaponRoot, Transform scopeRoot, bool withTilt)
+        {
+            if (weaponRoot == null || scopeRoot == null) return string.Empty;
+            Matrix4x4 m = Matrix4x4.identity;
+            for (var t = scopeRoot; t != null && t != weaponRoot; t = t.parent)
+                m = Matrix4x4.TRS(t.localPosition, t.localRotation, t.localScale) * m;
+            Vector3 p = m.MultiplyPoint3x4(Vector3.zero) * 200f;
+            string place = FormattableString.Invariant($"{Mathf.RoundToInt(p.x)},{Mathf.RoundToInt(p.y)},{Mathf.RoundToInt(p.z)}");
+            if (!withTilt) return place;
+            Vector3 f = m.MultiplyVector(Vector3.forward).normalized * 30f, u = m.MultiplyVector(Vector3.up).normalized * 30f;
+            return place + FormattableString.Invariant($",{Mathf.RoundToInt(f.x)},{Mathf.RoundToInt(f.y)},{Mathf.RoundToInt(f.z)},{Mathf.RoundToInt(u.x)},{Mathf.RoundToInt(u.y)},{Mathf.RoundToInt(u.z)}");
         }
 
         private static string GetRelativePath(Transform root, Transform child)
@@ -2321,6 +2340,26 @@ namespace PiPDisabler
                 $"[ScopeHierarchy] FindTargets from '{searchRoot.name}': " +
                 $"{result.Count} targets");
 
+            return result;
+        }
+
+        /// <summary>The weapon's own animated parts (receiver, bolt): not in the list above, which is for meshes that can be cut.</summary>
+        internal static List<SkinnedMeshRenderer> FindWeaponSkins(Transform scopeRoot)
+        {
+            var result = new List<SkinnedMeshRenderer>();
+            Transform weapon = null;
+            for (var p = scopeRoot; p != null && weapon == null; p = p.parent)
+                if (p.name != null && p.name.Equals("weapon", StringComparison.OrdinalIgnoreCase)) weapon = p;
+            if (weapon == null) return result;
+            // the receiver hangs next to the "weapon" bone in some models
+            var root = weapon.parent != null ? weapon.parent : weapon;
+            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (r == null || r.sharedMesh == null) continue;
+                string path = GetRelativePath(r.transform, root);
+                if (IsVolatileWeaponPath(path) || ContainsPatronToken(path) || ContainsPatronToken(r.sharedMesh.name) || LensTransparency.IsLensSurfaceRenderer(r)) continue;
+                result.Add(r);
+            }
             return result;
         }
 
