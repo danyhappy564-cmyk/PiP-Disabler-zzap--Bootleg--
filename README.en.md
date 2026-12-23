@@ -28,7 +28,7 @@ On SPT 4.1, use the [previous release (v3.8.1)](https://github.com/danyhappy564-
 
 ## Changelog
 
-The full changelog (82 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (83 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). Per-release summaries: [Releases](../../releases).
 
 ## What this mod does
 
