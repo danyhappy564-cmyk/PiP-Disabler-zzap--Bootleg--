@@ -963,6 +963,7 @@ namespace PiPDisabler
             }
 
             FovController.OnModeSwitch();
+            JitterProbe.SwitchStart();
             if (!FreelookTracker.IsFreelooking)
                 ApplyFov(true);
         }

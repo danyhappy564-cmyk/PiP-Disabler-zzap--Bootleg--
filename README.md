@@ -28,7 +28,7 @@ SPT 4.1을 쓰시면 [이전 판(v3.8.1)](https://github.com/danyhappy564-cmyk/P
 
 ## 변경 이력
 
-전체 변경 이력 84개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). 릴리즈별 요약은 [Releases](../../releases).
+전체 변경 이력 85개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). 릴리즈별 요약은 [Releases](../../releases).
 
 ## 이 모드가 하는 일
 
@@ -46,6 +46,8 @@ SPT 4.1을 쓰시면 [이전 판(v3.8.1)](https://github.com/danyhappy564-cmyk/P
 - 블랙리스트에 넣은 스코프, 또는 화이트리스트를 쓸 때 목록에 없는 스코프
 
 줌 정보가 아직 준비되지 않은 스코프는 준비될 때까지 업데이트를 기다립니다. 총·칼 교체 중 발생할 수 있는 `ScopeZoomHandler.method_2` 반복 오류를 막으며, 준비된 스코프의 배율 계산은 그대로 사용합니다. 이 보호는 F12에서 PiP 대체 기능을 꺼도 유지됩니다.
+
+4.0.2에서는 조준 중에 배율을 바꿀 때 스코프 둘레의 검은 원과 레티클이 확대되는 화면과 함께 움직이도록 고쳤습니다.
 
 4.0.1에서 바뀐 동작입니다.
 
@@ -127,9 +129,9 @@ dotnet build -c Release
 ```
 
 - 게임 참조는 SPT NuGet 패키지에서 받으므로 게임 설치본이 없어도 빌드됩니다(.NET SDK 10 필요).
-- Release 빌드는 `bin\Release\PiP-Disabler.dll`과 `release\PiP-Disabler-4.0.1.zip`을 만듭니다. 게임 폴더에 자동 복사하지 않습니다.
+- Release 빌드는 `bin\Release\PiP-Disabler.dll`과 `release\PiP-Disabler-4.0.2.zip`을 만듭니다. 게임 폴더에 자동 복사하지 않습니다.
 - 설치할 때는 게임·서버를 종료하고 기존 파일을 백업한 뒤 필요한 파일만 수동 복사하십시오. 사용자 스코프 설정은 `BepInEx\plugins\PiP-Disabler\user-data\scope-settings.json`에 유지됩니다.
-- 파일 속성 버전은 4.0.1.0, F12 플러그인 버전은 4.0.1입니다.
+- 파일 속성 버전은 4.0.2.0, F12 플러그인 버전은 4.0.2입니다.
 
 ## 버그 제보 방법
 

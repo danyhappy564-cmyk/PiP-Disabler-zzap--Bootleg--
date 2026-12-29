@@ -102,8 +102,42 @@ namespace PiPDisabler
             catch { }
         }
 
+        // ── magnification switch: one row per frame for a second, to see which part lags behind which ──
+        private static readonly System.Text.StringBuilder _switchRows = new System.Text.StringBuilder();
+        private static float _switchStart = -10f, _holePx;
+        private static int _switchFrame;
+
+        internal static void SwitchStart()
+        {
+            if (!On || Time.realtimeSinceStartup - _switchStart < 1f) return;
+            _switchStart = Time.realtimeSinceStartup;
+            _switchFrame = 0;
+            _switchRows.Clear();
+        }
+
+        internal static void SwitchFrame(Camera cam, Matrix4x4 reticle)
+        {
+            if (!On || _switchStart < 0f) return;
+            float t = Time.realtimeSinceStartup - _switchStart;
+            if (t > 1f)
+            {
+                _switchStart = -10f;
+                PiPDisablerPlugin.LogSource.LogInfo("[Switch] ms;camFov;gameFov;mag;zoomPos;reticlePx;lensPx;holePx;weaponScale" + _switchRows);
+                return;
+            }
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            ReticleRenderer.TryGetLensMaskClipBounds(cam, out _, out Vector2 lens);
+            float reticlePx = new Vector3(reticle.m10, reticle.m11, reticle.m12).magnitude * Screen.height;
+            float scale = Helpers.GetLocalPlayer()?.RibcageScaleCurrent ?? 0f;
+            _switchRows.Append(string.Format(inv, " | {0:F1};{1:F3};{2:F3};{3:F3};{4:F3};{5:F2};{6:F1};{7:F1};{8:F4}", t * 1000f, cam.fieldOfView,
+                EFT.CameraControl.CameraManager.Instance.Fov, FovController.GetEffectiveMagnification(), FovController.GetVisualZoomPosition(),
+                reticlePx, lens.y * 0.5f * Screen.height, _holePx, scale));
+            _switchFrame++;
+        }
+
         internal static void Lens(float radiusPx)
         {
+            _holePx = radiusPx;
             if (On && _holeFrame == Time.frameCount) Size.Add(new Vector3(radiusPx, 0f, 0f), 1f);
         }
 

@@ -204,6 +204,7 @@ namespace PiPDisabler
 
             try
             {
+                if (!_settled || _opticTransform != os.transform) _shownScale = 0f;
                 _opticTransform = os.transform;
                 _scopeDataTransform = OpticCompat.PivotOf(os);
                 _zeroLocalValid = false;
@@ -381,6 +382,7 @@ namespace PiPDisabler
             bool any = false;
             Vector2 min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
             Vector2 max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+            Matrix4x4 worldToCamera = cam.worldToCameraMatrix, projection = StableProjection(cam);
 
             for (int i = 0; i < _lensMaskEntries.Count; i++)
             {
@@ -395,7 +397,7 @@ namespace PiPDisabler
                 for (int v = 0; v < _lensBoundsVertices.Count; v++)
                 {
                     Vector3 local = _lensBoundsVertices[v];
-                    Vector3 view = WorldToViewportStable(cam, matrix.MultiplyPoint3x4(local));
+                    Vector3 view = WorldToViewportStable(cam, worldToCamera, projection, matrix.MultiplyPoint3x4(local));
                     if (view.z <= cam.nearClipPlane) continue;
 
                     min.x = Mathf.Min(min.x, view.x);
@@ -610,6 +612,7 @@ namespace PiPDisabler
             _alignedFrame = -1;
 
             RebuildMatrix(cam);
+            JitterProbe.SwitchFrame(cam, _reticleMatrix);
             RebuildCommandBuffer(cam);
         }
 
@@ -625,12 +628,24 @@ namespace PiPDisabler
         // removes it again. The reticle and its lens mask are drawn after that (AfterEverything, final
         // resolution), so they must use the projection without the jitter, or they shake with it (3.6:
         // reticle shook ~1-3 px with DLSS Performance). Without an upscaler both matrices are the same.
-        private static Matrix4x4 StableProjection(Camera cam) => cam.nonJitteredProjectionMatrix;
+        // The upscaler stores that matrix later in the frame than this runs, so while the FOV changes it is still the last
+        // frame's: the lens mask and the dark ring came out up to 25% too small or too big during a magnification switch.
+        // The jitter only moves the picture, never scales it, so the scale is taken from this frame's projection.
+        private static Matrix4x4 StableProjection(Camera cam)
+        {
+            Matrix4x4 stable = cam.nonJitteredProjectionMatrix, now = cam.projectionMatrix;
+            stable.m00 = now.m00;
+            stable.m11 = now.m11;
+            return stable;
+        }
 
         private static Vector3 WorldToViewportStable(Camera cam, Vector3 world)
+            => WorldToViewportStable(cam, cam.worldToCameraMatrix, StableProjection(cam), world);
+
+        private static Vector3 WorldToViewportStable(Camera cam, Matrix4x4 worldToCamera, Matrix4x4 projection, Vector3 world)
         {
-            Vector3 view = cam.worldToCameraMatrix.MultiplyPoint3x4(world);
-            Vector4 clip = cam.nonJitteredProjectionMatrix * new Vector4(view.x, view.y, view.z, 1f);
+            Vector3 view = worldToCamera.MultiplyPoint3x4(world);
+            Vector4 clip = projection * new Vector4(view.x, view.y, view.z, 1f);
             if (Mathf.Abs(clip.w) < 1e-6f) return cam.WorldToViewportPoint(world);
             return new Vector3(clip.x / clip.w * 0.5f + 0.5f, clip.y / clip.w * 0.5f + 0.5f, -view.z);
         }
@@ -1019,6 +1034,43 @@ namespace PiPDisabler
             return z > 0.01f ? z : 1f;
         }
 
+        private static float _shownScale, _shownFov, _fromScale, _fromFov, _toFov;
+
+        /// <summary>
+        /// The game's zoom value jumps to the new magnification at once, the camera needs a moment to get there. Without this
+        /// the reticle had its final size while the view was still zooming. <paramref name="settled"/> is the size for the
+        /// magnification the camera is heading for; it is returned unchanged as soon as the camera has arrived.
+        /// </summary>
+        private static float FollowView(Camera cam, float settled)
+        {
+            float fov = cam.fieldOfView, target = FovController.LastAppliedFov, shown = settled;
+            if (_shownScale > 0f && target > 0.1f && settled > 0f)
+            {
+                if (target != _toFov) // also when the zoom changes again on the way
+                {
+                    _fromScale = _shownScale;
+                    _fromFov = _shownFov;
+                    _toFov = target;
+                }
+
+                float span = HalfTanLog(target) - HalfTanLog(_fromFov);
+                if (Mathf.Abs(fov - target) > 0.005f * target && Mathf.Abs(span) > 0.01f)
+                    shown = _fromScale * Mathf.Pow(settled / _fromScale, Mathf.Clamp01((HalfTanLog(fov) - HalfTanLog(_fromFov)) / span));
+            }
+            else
+            {
+                _toFov = target;
+                _fromFov = target;
+                _fromScale = settled;
+            }
+
+            _shownScale = shown;
+            _shownFov = fov;
+            return shown;
+        }
+
+        private static float HalfTanLog(float fov) => Mathf.Log(Mathf.Tan(Mathf.Clamp(fov, 0.05f, 170f) * Mathf.Deg2Rad * 0.5f));
+
         // ── Centered quad matrix ─────────────────────────────────────────────
 
         /// <summary>
@@ -1080,7 +1132,7 @@ namespace PiPDisabler
                     }
                 }
 
-                meshScale *= ZoomReticleFactor();
+                meshScale = FollowView(cam, meshScale * ZoomReticleFactor());
                 Vector3 position = _savedScopeReticle.Position;
                 Vector2 zeroOffset = GetZeroClipOffset(cam);
                 position.x += zeroOffset.x;
@@ -1111,7 +1163,7 @@ namespace PiPDisabler
         float angularSize = _baseScale / referenceLensDistance;
         float ndcSize = angularSize / referenceTanHalfFov;
         ndcSize *= PerScopeMeshSurgerySettings.GetGlobalReticleMultiplier();
-        ndcSize *= ZoomReticleFactor();
+        ndcSize = FollowView(cam, ndcSize * ZoomReticleFactor());
         ndcSize = Mathf.Clamp(ndcSize, 0.01f, 100f); // 8 cut the reticle of wide-pattern scopes short under extra zoom
 
             Vector2 zeroClip = GetZeroClipOffset(cam);
