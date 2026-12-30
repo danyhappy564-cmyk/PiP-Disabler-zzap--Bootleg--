@@ -24,7 +24,7 @@ namespace PiPDisabler.Patches
             try
             {
                 // Resolve Fika type by reflection — no compile-time dependency
-                var worldToScreenType = AccessTools.TypeByName("Fika.Core.Main.Utils.WorldToScreen");
+                var worldToScreenType = ClassFinder.Find("Fika.Core.Main.Utils.WorldToScreen");
                 if (worldToScreenType == null)
                 {
                     PiPDisablerPlugin.DebugLogInfo(

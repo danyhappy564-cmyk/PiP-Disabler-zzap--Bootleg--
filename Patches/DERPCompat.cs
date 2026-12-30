@@ -23,7 +23,7 @@ namespace PiPDisabler.Patches
                 return;
             }
 
-            var patchesType = AccessTools.TypeByName("DynamicExternalResolution.DynamicExternalResolutionPatches");
+            var patchesType = ClassFinder.Find("DynamicExternalResolution.DynamicExternalResolutionPatches");
 
             var setResolutionAim = AccessTools.Method(patchesType, "SetResolutionAim");
 

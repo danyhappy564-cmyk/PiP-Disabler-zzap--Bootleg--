@@ -35,7 +35,7 @@ namespace PiPDisabler.Patches
             if (!_resolved)
             {
                 _resolved = true;
-                _controllerType = AccessTools.TypeByName(ControllerTypeName);
+                _controllerType = ClassFinder.Find(ControllerTypeName);
                 if (_controllerType == null)
                 {
                     _failed = true;

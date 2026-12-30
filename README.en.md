@@ -28,7 +28,7 @@ On SPT 4.1, use the [previous release (v3.8.1)](https://github.com/danyhappy564-
 
 ## Changelog
 
-The full changelog (85 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (86 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-009.md`](changelog/CHANGELOG-009.md)). Per-release summaries: [Releases](../../releases).
 
 ## What this mod does
 
@@ -46,6 +46,8 @@ The following scopes are automatically excluded (they use the game's original re
 - Blacklisted scopes, or scopes absent from the whitelist when whitelist mode is enabled
 
 Scopes whose zoom data is not initialized wait until it is ready. This prevents repeated `ScopeZoomHandler.method_2` errors during weapon transitions while preserving native zoom calculations for initialized scopes. The validity guard remains active when PiP replacement is disabled in F12.
+
+4.0.3: fixed a short freeze at the start of the first raid after launching the game.
 
 4.0.2: the black ring around the scope and the reticle now move together with the zoom when you change magnification while aiming.
 
@@ -129,9 +131,9 @@ dotnet build -c Release
 ```
 
 - Game references come from the SPT NuGet packages, so no game installation is needed to build (.NET SDK 10 required).
-- Release builds create `bin\Release\PiP-Disabler.dll` and `release\PiP-Disabler-4.0.2.zip`. They never copy files into the game automatically.
+- Release builds create `bin\Release\PiP-Disabler.dll` and `release\PiP-Disabler-4.0.3.zip`. They never copy files into the game automatically.
 - Stop the game/server and back up existing files before manually installing the required output. User scope settings remain in `BepInEx\plugins\PiP-Disabler\user-data\scope-settings.json`.
-- The file version is 4.0.2.0 and the F12 plugin version is 4.0.2.
+- The file version is 4.0.3.0 and the F12 plugin version is 4.0.3.
 
 ## How to report bugs
 

@@ -35,7 +35,7 @@ namespace PiPDisabler.Patches
             // FOV Fix builds differ in hook names and return types. A hook that is missing is skipped: it must never stop this mod from loading.
             void Patch(string type, params string[] names)
             {
-                var t = AccessTools.TypeByName("FOVFix." + type);
+                var t = ClassFinder.Find("FOVFix." + type);
                 MethodInfo m = null;
                 foreach (var name in names)
                 {

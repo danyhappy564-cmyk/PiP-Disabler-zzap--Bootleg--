@@ -6,7 +6,7 @@
     <AssemblyName>PiP-Disabler</AssemblyName>
     <RootNamespace>PiP-Disabler</RootNamespace>
     <Product>PiP Disabler</Product>
-    <Version>4.0.2</Version>
+    <Version>4.0.3</Version>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PluginDir>BepInEx\plugins\PiP-Disabler</PluginDir>

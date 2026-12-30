@@ -691,7 +691,7 @@ namespace PiPDisabler
             {
                 try
                 {
-                    var t = AccessTools.TypeByName(name);
+                    var t = ClassFinder.Find(name);
                     if (t != null && typeof(MonoBehaviour).IsAssignableFrom(t))
                     {
                         var prop = FindSightModProperty(t);
